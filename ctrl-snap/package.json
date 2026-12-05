@@ -1,0 +1,25 @@
+{
+  "name": "ctrl-snap",
+  "version": "0.1.0",
+  "description": "Photobooth app for Ctrl + Snap — replaces LumaBooth",
+  "type": "module",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js",
+    "camera:test": "node scripts/test-camera.js",
+    "db:init": "node scripts/init-db.js"
+  },
+  "dependencies": {
+    "better-sqlite3": "^9.4.3",
+    "express": "^4.19.2",
+    "ws": "^8.17.0",
+    "sharp": "^0.33.3",
+    "qrcode": "^1.5.3",
+    "pdf-to-printer": "^5.6.0",
+    "uuid": "^9.0.1",
+    "exceljs": "^4.4.0"
+  },
+  "devDependencies": {},
+  "engines": { "node": ">=20" }
+}
