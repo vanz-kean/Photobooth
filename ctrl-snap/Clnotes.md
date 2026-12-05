@@ -2,7 +2,57 @@
 
 ---
 
-## 2026-12-05 07:47:12 — Session Start Issue Fixed
+## 2026-12-05 08:08:12 — Fixed Void Session for Early Pack-up
+
+### Problem
+User couldn't terminate a session early (e.g., packing up early at an event). The "Void Session" button existed but:
+1. Immediately transitioned to `IDLE` state, losing the "voided" record
+2. Voided sessions didn't appear in the Interrupted Sessions list
+
+### Fix
+1. **Updated `server/session/session.js`** `void()` function:
+   - Emits `stateChange` with `VOIDED` state before clearing
+   - Keeps session in DB with `state: 'voided'` and `voidedReason`
+   - Clears current session reference but preserves history
+
+2. **Updated `server/db/schema.js`** `getInterruptedSessions()`:
+   - Now includes `voided` sessions (removed from exclusion list)
+   - Only excludes `done` and `idle` states
+
+3. **Updated `public/operator/operator.js`** `renderInterruptedSessions()`:
+   - Voided sessions show with "VOIDED" badge
+   - Displays voided reason in red italic text
+   - Strikethrough event name, pink border, reduced opacity
+   - No "Finish/Discard" buttons (already terminated)
+
+4. **Added CSS** in `public/operator/operator.css`:
+   - `.interrupted-item.voided` - pink border, 0.7 opacity
+   - `.voided-reason` - red italic text for reason
+
+### Test Results
+```
+[Operator] State: voided | ID: 9b9465e3-5baa-46dc-8d17-af4ecb3a3e97
+```
+
+API now returns voided sessions:
+```json
+{
+  "state": "voided",
+  "voidedReason": "Packing up early",
+  "endedAt": "2026-12-05T08:06:48.302Z"
+}
+```
+
+### How to Use
+1. Operator opens `http://localhost:3000/operator/`
+2. During active session (Ready → Review Strip), **Void Session** button is visible
+3. Click → enter reason (e.g., "Packing up early") → session terminated
+4. Voided session appears in **Interrupted Sessions** list with reason
+5. Guest view returns to attract screen automatically
+
+---
+
+## 2026-12-05 07:58:34 — Added Test Gallery Feature
 
 ### Problem
 User reported: "there seems to be no return in booth session when i make one rn it also does not close when i create a session"
@@ -20,7 +70,6 @@ const isOperator = url.pathname.startsWith('/operator');
 
 ### Verified Flow
 1. Operator opens `http://localhost:3000/operator/`
-2. Guest opens `http://localhost:3000/guest/`
 3. Operator clicks **+ New Session** → fills form → **Start Session**
 4. Server creates session, transitions to `ready` state
 5. Guest automatically receives state → shows **Layout Picker**

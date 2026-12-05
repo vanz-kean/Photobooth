@@ -33,7 +33,8 @@ const screens = {
   paused: document.getElementById('paused'),
   testLayoutPicker: document.getElementById('testLayoutPicker'),
   testCapture: document.getElementById('testCapture'),
-  testReview: document.getElementById('testReview')
+  testReview: document.getElementById('testReview'),
+  testGallery: document.getElementById('testGallery')
 };
 
 const elements = {
@@ -97,7 +98,11 @@ const elements = {
   testCancelBtn: document.getElementById('testCancelBtn'),
   testDownloadBtn: document.getElementById('testDownloadBtn'),
   testRetakeBtn: document.getElementById('testRetakeBtn'),
-  testDoneBtn: document.getElementById('testDoneBtn')
+  testDoneBtn: document.getElementById('testDoneBtn'),
+  testGalleryBtn: document.getElementById('testGalleryBtn'),
+  testGalleryGrid: document.getElementById('testGalleryGrid'),
+  testGalleryBackBtn: document.getElementById('testGalleryBackBtn'),
+  testGalleryClearBtn: document.getElementById('testGalleryClearBtn')
 };
 
 // ---- Screen Management ----
@@ -364,7 +369,7 @@ async function renderLayouts() {
   await loadLayouts();
   elements.layoutGrid.innerHTML = '';
 
-  for (const layout of layouts) {
+  for (const layout of layouts.filter(item => !item.testOnly)) {
     elements.layoutGrid.appendChild(createLayoutCard(layout, () => pickLayout(layout.id)));
   }
 }
@@ -373,15 +378,28 @@ function createLayoutCard(layout, onSelect) {
   const card = document.createElement('button');
   card.className = 'layout-card';
   card.type = 'button';
-  const bounds = getLayoutBounds(layout);
   card.innerHTML = `
-    <div class="layout-preview" data-layout="${layout.id}" style="aspect-ratio:${bounds.width}/${bounds.height}">
+    <div class="layout-preview" data-layout="${layout.id}">
       ${renderLayoutPreview(layout)}
     </div>
   `;
+  const details = document.createElement('div');
+  details.className = 'layout-card-details';
   const name = document.createElement('h3');
   name.textContent = layout.name;
-  card.appendChild(name);
+  const summary = document.createElement('div');
+  summary.className = 'layout-card-summary';
+  const shotCount = getPhotoCount(layout);
+  const count = document.createElement('span');
+  count.className = 'layout-photo-count';
+  count.textContent = `${shotCount} ${shotCount === 1 ? 'photo' : 'photos'}`;
+  const description = document.createElement('p');
+  description.className = 'layout-card-description';
+  description.textContent = layout.description || 'A custom Ctrl + Snap photo layout';
+  summary.append(count);
+  details.append(name, summary, description);
+  card.append(details);
+  card.setAttribute('aria-label', `${layout.name}, ${count.textContent}. ${description.textContent}`);
   card.addEventListener('click', onSelect);
   return card;
 }
@@ -389,10 +407,33 @@ function createLayoutCard(layout, onSelect) {
 function renderLayoutPreview(layout) {
   const slots = layout.slots || [];
   const { width, height } = getLayoutBounds(layout);
-  return slots.map(slot => `
-    <div class="layout-slot ${slot.type === 'card' ? 'design-slot' : ''}"
-         style="left:${slot.x / width * 100}%;top:${slot.y / height * 100}%;width:${slot.w / width * 100}%;height:${slot.h / height * 100}%;position:absolute;"></div>
-  `).join('');
+  const slotMarkup = slots.map((slot, index) => {
+    const label = slot.type === 'card' ? 'CARD' : String(index + 1).padStart(2, '0');
+    const fontSize = Math.max(28, Math.round(Math.min(slot.w, slot.h) * 0.13));
+    return `
+      <g>
+        <rect class="${slot.type === 'card' ? 'layout-slot-card' : 'layout-slot-shape'}"
+              x="${slot.x}" y="${slot.y}" width="${slot.w}" height="${slot.h}"
+              rx="${Math.min(slot.w, slot.h) * 0.04}" />
+        <text class="layout-slot-label" x="${slot.x + slot.w / 2}" y="${slot.y + slot.h / 2}"
+              font-size="${fontSize}">${label}</text>
+      </g>
+    `;
+  }).join('');
+  const footer = layout.footer ? `
+    <rect class="layout-footer-shape" x="${layout.footer.x}" y="${layout.footer.y}"
+          width="${layout.footer.w}" height="${layout.footer.h}" rx="${layout.footer.h * 0.2}" />
+    <text class="layout-footer-label" x="${layout.footer.x + layout.footer.w / 2}"
+          y="${layout.footer.y + layout.footer.h / 2}" font-size="${Math.max(24, layout.footer.h * 0.35)}">CTRL + SNAP</text>
+  ` : '';
+
+  return `
+    <svg class="layout-artboard" viewBox="0 0 ${width} ${height}" aria-hidden="true" focusable="false">
+      <rect class="layout-artboard-background" x="0" y="0" width="${width}" height="${height}" rx="${Math.min(width, height) * 0.025}" />
+      ${slotMarkup}
+      ${footer}
+    </svg>
+  `;
 }
 
 function getLayoutBounds(layout) {
@@ -431,7 +472,29 @@ function getDefaultLayouts() {
       { x: 60, y: 450, w: 480, h: 360 },
       { x: 60, y: 840, w: 480, h: 360 },
       { x: 60, y: 1230, w: 480, h: 360, type: 'card' }
-    ]}
+    ]},
+    { id: 'duo-portrait', name: 'Portrait Pair', description: 'Two full-height portraits side by side', testOnly: true, shots: 2, slots: [
+      { x: 60, y: 60, w: 510, h: 1620 },
+      { x: 630, y: 60, w: 510, h: 1620 }
+    ], footer: { x: 60, y: 1710, w: 1080, h: 90 }},
+    { id: 'hero-three', name: 'Big Moment + Two', description: 'One large feature photo with two smaller moments below', testOnly: true, shots: 3, slots: [
+      { x: 60, y: 60, w: 1080, h: 840 },
+      { x: 60, y: 960, w: 510, h: 690 },
+      { x: 630, y: 960, w: 510, h: 690 }
+    ], footer: { x: 60, y: 1680, w: 1080, h: 120 }},
+    { id: 'six-grid', name: 'Six Snapshot Grid', description: 'Six square moments arranged in two columns', testOnly: true, shots: 6, slots: [
+      { x: 60, y: 60, w: 510, h: 480 },
+      { x: 630, y: 60, w: 510, h: 480 },
+      { x: 60, y: 570, w: 510, h: 480 },
+      { x: 630, y: 570, w: 510, h: 480 },
+      { x: 60, y: 1080, w: 510, h: 480 },
+      { x: 630, y: 1080, w: 510, h: 480 }
+    ], footer: { x: 60, y: 1590, w: 1080, h: 120 }},
+    { id: 'triple-wide', name: 'Wide Three Panel', description: 'Three portrait photos in a wide landscape strip', testOnly: true, shots: 3, slots: [
+      { x: 60, y: 60, w: 540, h: 1080 },
+      { x: 630, y: 60, w: 540, h: 1080 },
+      { x: 1200, y: 60, w: 540, h: 1080 }
+    ], footer: { x: 60, y: 1140, w: 1680, h: 120 }}
   ];
 }
 
@@ -534,6 +597,19 @@ elements.testDownloadBtn.addEventListener('click', () => {
   link.download = `ctrl-snap-${Date.now()}.png`;
   link.click();
 });
+elements.testGalleryBtn.addEventListener('click', () => {
+  renderTestGallery();
+  showScreen('testGallery');
+});
+elements.testGalleryBackBtn.addEventListener('click', () => {
+  showScreen('attract');
+});
+elements.testGalleryClearBtn.addEventListener('click', () => {
+  if (confirm('Clear all test photos? This cannot be undone.')) {
+    clearTestGallery();
+    renderTestGallery();
+  }
+});
 
 async function startTestCamera() {
   if (!navigator.mediaDevices?.getUserMedia) {
@@ -619,7 +695,9 @@ async function captureTestPhoto() {
   }
 
   elements.testCaptureCounter.textContent = `${requiredShots} photos captured`;
-  elements.testResultImage.src = await createTestDesign(selectedTestLayout, testShots);
+  const designDataUrl = await createTestDesign(selectedTestLayout, testShots);
+  elements.testResultImage.src = designDataUrl;
+  addToTestGallery(selectedTestLayout.id, designDataUrl, requiredShots);
   stopTestCamera();
   showScreen('testReview');
 }
@@ -673,7 +751,11 @@ function getDesignPalette(layoutId) {
     'strip-3': { background: '#fff8ee', accent: '#e78655' },
     single: { background: '#fff8d9', accent: '#d49b20' },
     'grid-4': { background: '#edf7ff', accent: '#4d91c6' },
-    'card-3-1': { background: '#f5efff', accent: '#8663ad' }
+    'card-3-1': { background: '#f5efff', accent: '#8663ad' },
+    'duo-portrait': { background: '#fff1f5', accent: '#d95684' },
+    'hero-three': { background: '#edf7ff', accent: '#3e83bb' },
+    'six-grid': { background: '#eff8ef', accent: '#5e9d67' },
+    'triple-wide': { background: '#fff8df', accent: '#c89426' }
   };
   return palettes[layoutId] || { background: '#fff4f7', accent: '#e85d8f' };
 }
@@ -715,6 +797,86 @@ function endTestSession() {
   selectedTestLayout = null;
   testShots = [];
   showScreen('attract');
+}
+
+// ---- Test Gallery Storage ----
+
+const TEST_GALLERY_KEY = 'ctrl-snap-test-gallery';
+const MAX_TEST_GALLERY = 20;
+
+function getTestGallery() {
+  try {
+    const data = localStorage.getItem(TEST_GALLERY_KEY);
+    return data ? JSON.parse(data) : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveTestGallery(gallery) {
+  try {
+    localStorage.setItem(TEST_GALLERY_KEY, JSON.stringify(gallery));
+  } catch (e) {
+    console.warn('[Guest] Failed to save test gallery:', e);
+  }
+}
+
+function addToTestGallery(layoutId, imageDataUrl, shotCount) {
+  const gallery = getTestGallery();
+  gallery.unshift({
+    id: crypto.randomUUID(),
+    layoutId,
+    imageDataUrl,
+    shotCount,
+    timestamp: Date.now(),
+    date: new Date().toLocaleString('en-PH', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+  });
+  // Keep only latest
+  if (gallery.length > MAX_TEST_GALLERY) gallery.length = MAX_TEST_GALLERY;
+  saveTestGallery(gallery);
+}
+
+function clearTestGallery() {
+  saveTestGallery([]);
+}
+
+function renderTestGallery() {
+  const gallery = getTestGallery();
+  elements.testGalleryGrid.innerHTML = '';
+
+  if (gallery.length === 0) {
+    elements.testGalleryGrid.innerHTML = `
+      <div class="test-gallery-empty">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+          <rect x="3" y="3" width="18" height="18" rx="2" />
+          <circle cx="8.5" cy="8.5" r="1.5" />
+          <path d="M21 15l-5-5L5 21" />
+        </svg>
+        <p>No test photos yet.<br>Tap "Test Booth" to create one!</p>
+      </div>
+    `;
+    return;
+  }
+
+  for (const item of gallery) {
+    const card = document.createElement('div');
+    card.className = 'test-gallery-item';
+    card.innerHTML = `
+      <img class="test-gallery-image" src="${item.imageDataUrl}" alt="Test photo - ${item.layoutId}" />
+      <div class="test-gallery-info">
+        <span class="test-gallery-layout">${item.layoutId.replace('-', ' ').toUpperCase()}</span>
+        <span class="test-gallery-meta">${item.shotCount} photo${item.shotCount > 1 ? 's' : ''} • ${item.date}</span>
+      </div>
+    `;
+    card.addEventListener('click', () => openTestGalleryItem(item));
+    elements.testGalleryGrid.appendChild(card);
+  }
+}
+
+function openTestGalleryItem(item) {
+  // Show the selected test design in review screen
+  elements.testResultImage.src = item.imageDataUrl;
+  showScreen('testReview');
 }
 
 function handleTestCameraError(error) {

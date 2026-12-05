@@ -29,18 +29,28 @@ Files changed for the Test Booth:
 - `ctrl-snap/public/guest/guest.js`
 - `ctrl-snap/public/guest/guest.css`
 
+### Template gallery improvements
+
+- Expanded the Test Booth picker from five to nine layouts with four new compositions: **Portrait Pair**, **Big Moment + Two**, **Six Snapshot Grid**, and **Wide Three Panel**.
+- Added larger SVG previews, layout descriptions, and photo-count badges. The picker shows three columns on desktop, two on tablet, and one on narrow mobile screens; short screens use compact previews so the first row remains visible.
+- The new JSON layouts are marked `testOnly` so normal operator sessions continue using layouts supported by the existing session and operator configuration.
+- Preserved the concurrently added local Test Gallery. Captured layouts remain saved in browser storage, and gallery thumbnails now contain the full design rather than cropping wide layouts.
+
 ## Verification
 
 - `node --check ctrl-snap/public/guest/guest.js` passed.
 - `git diff --check` passed.
 - Tested in the browser at `http://localhost:3000/guest/`. Both the 2x2 grid and 3-photo-plus-card flows completed and rendered their final images.
+- Verified that all nine layouts display in three columns at a 1207px viewport and that the first card is fully visible at 460px screen height; the mobile-width picker switches to one column.
+- Captured the new **Portrait Pair** layout successfully; the final image was 1140 × 1800 and appeared in the Test Gallery.
+- All layout JSON files parsed successfully.
 - An attempt to start another local server found port `3000` already in use; the existing server was used for browser testing.
 
 ## Current repository state
 
 - Branch: `main`, synchronized with `origin/main`.
-- The Test Booth changes and this note file are local and have not been committed or pushed.
-- The worktree also contains a pre-existing modification in `ctrl-snap/public/operator/index.html`; it was left unchanged.
+- The Test Booth, template gallery, documentation, and recent related changes are local and have not been committed or pushed.
+- During the template work, `ctrl-snap/Clnotes.md`, the operator JS/CSS, and server DB/session files also had uncommitted changes. They were preserved and not modified for this task.
 
 ## Ongoing notes
 
@@ -54,6 +64,7 @@ Files changed for the Test Booth:
 - **2026-12-05 15:49:25 +08:00** — Created this project-notes file with the GitHub sync, Test Booth details, verification, and worktree notes.
 - **2026-12-05 15:50:35 +08:00** — Added the ongoing instruction to update these notes after repository tasks.
 - **2026-12-05 15:50:49 +08:00** — Added timestamps to the activity history and specified the timestamp format for future entries.
+- **2026-12-05 16:13:53 +08:00** — Expanded the Test Booth to nine layouts, redesigned the responsive picker, preserved and checked the local gallery flow, and recorded the verification results.
 
 ## Usage
 

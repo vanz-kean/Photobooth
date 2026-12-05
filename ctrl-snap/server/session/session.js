@@ -341,6 +341,7 @@ export class SessionManager {
 
   /**
    * Operator voids session before printing.
+   * Keeps session in VOIDED state for visibility in operator panel.
    */
   async void(reason) {
     if (this.currentSession.state === SessionState.PRINTING || this.currentSession.state === SessionState.DONE) {
@@ -350,7 +351,19 @@ export class SessionManager {
     this.currentSession.voidedReason = reason;
     this.currentSession.endedAt = new Date().toISOString();
     await this._persistSession(this.currentSession);
-    this._transitionTo(SessionState.IDLE);
+    this._emit('stateChange', {
+      session: this.currentSession,
+      oldState: this.currentSession.state,
+      newState: SessionState.VOIDED
+    });
+    // Clear current session reference but keep in DB as VOIDED
+    this.currentSession = null;
+    this._clearIdleTimer();
+    this._emit('stateChange', {
+      session: null,
+      oldState: SessionState.VOIDED,
+      newState: SessionState.IDLE
+    });
   }
 
   /**

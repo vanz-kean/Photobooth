@@ -1,0 +1,15 @@
+{
+  "id": "hero-three",
+  "name": "Big Moment + Two",
+  "description": "One large feature photo with two smaller moments below",
+  "testOnly": true,
+  "sheet": { "widthIn": 4, "heightIn": 6, "dpi": 300 },
+  "shots": 3,
+  "slots": [
+    { "x": 60, "y": 60, "w": 1080, "h": 840 },
+    { "x": 60, "y": 960, "w": 510, "h": 690 },
+    { "x": 630, "y": 960, "w": 510, "h": 690 }
+  ],
+  "footer": { "x": 60, "y": 1680, "w": 1080, "h": 120 },
+  "duplicateOnSheet": false
+}

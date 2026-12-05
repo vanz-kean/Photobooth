@@ -334,7 +334,7 @@ export class BoothDB {
   getInterruptedSessions() {
     const rows = this.db.prepare(`
       SELECT * FROM sessions
-      WHERE state NOT IN ('done', 'voided', 'idle')
+      WHERE state NOT IN ('done', 'idle')
       ORDER BY created_at DESC
     `).all();
     return rows.map(r => this._mapSession(r));

@@ -1,0 +1,15 @@
+{
+  "id": "triple-wide",
+  "name": "Wide Three Panel",
+  "description": "Three portrait photos in a wide landscape strip",
+  "testOnly": true,
+  "sheet": { "widthIn": 6, "heightIn": 4, "dpi": 300 },
+  "shots": 3,
+  "slots": [
+    { "x": 60, "y": 60, "w": 540, "h": 1080 },
+    { "x": 630, "y": 60, "w": 540, "h": 1080 },
+    { "x": 1200, "y": 60, "w": 540, "h": 1080 }
+  ],
+  "footer": { "x": 60, "y": 1140, "w": 1680, "h": 120 },
+  "duplicateOnSheet": false
+}

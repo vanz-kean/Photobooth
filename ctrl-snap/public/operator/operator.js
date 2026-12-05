@@ -436,18 +436,35 @@ function renderInterruptedSessions(sessions) {
   elements.interruptedList.innerHTML = '';
   sessions.forEach(session => {
     const event = events.find(e => e.id === session.eventId);
+    const keptShots = session.shots?.filter(s => s.kept).length || 0;
+    const isVoided = session.state === 'voided';
+
     const item = document.createElement('div');
-    item.className = 'interrupted-item';
-    item.innerHTML = `
-      <div class="interrupted-info">
-        <span class="interrupted-event">${escapeHtml(event?.name || session.eventId)}</span>
-        <span class="interrupted-meta">Gallery: ${session.galleryCode} • ${session.shots?.filter(s => s.kept).length || 0} shots kept</span>
-      </div>
-      <div class="interrupted-actions">
-        <button class="btn btn-primary btn-sm" onclick="finishInterrupted('${session.id}')">Finish</button>
-        <button class="btn btn-secondary btn-sm" onclick="discardInterrupted('${session.id}')">Discard</button>
-      </div>
-    `;
+    item.className = `interrupted-item ${isVoided ? 'voided' : ''}`;
+
+    if (isVoided) {
+      item.innerHTML = `
+        <div class="interrupted-info">
+          <span class="interrupted-event">${escapeHtml(event?.name || session.eventId)}</span>
+          <span class="interrupted-meta">Gallery: ${session.galleryCode} • ${keptShots} shots kept</span>
+          <span class="interrupted-meta voided-reason">Voided: ${escapeHtml(session.voidedReason || 'No reason given')}</span>
+        </div>
+        <div class="interrupted-actions">
+          <span class="badge badge-error">VOIDED</span>
+        </div>
+      `;
+    } else {
+      item.innerHTML = `
+        <div class="interrupted-info">
+          <span class="interrupted-event">${escapeHtml(event?.name || session.eventId)}</span>
+          <span class="interrupted-meta">Gallery: ${session.galleryCode} • ${keptShots} shots kept</span>
+        </div>
+        <div class="interrupted-actions">
+          <button class="btn btn-primary btn-sm" onclick="finishInterrupted('${session.id}')">Finish</button>
+          <button class="btn btn-secondary btn-sm" onclick="discardInterrupted('${session.id}')">Discard</button>
+        </div>
+      `;
+    }
     elements.interruptedList.appendChild(item);
   });
 }

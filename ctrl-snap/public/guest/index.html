@@ -165,14 +165,14 @@
 
     <!-- LOCAL TEST LAYOUT PICKER -->
     <div id="testLayoutPicker" class="screen-content hidden">
-      <header class="screen-header">
-        <h2>Choose a Photo Design</h2>
-        <p class="tip">This test session uses your laptop camera only.</p>
+      <header class="screen-header test-layout-header">
+        <div>
+          <h2>Choose a Photo Design</h2>
+          <p class="tip">This test session uses your laptop camera only.</p>
+        </div>
+        <button class="btn btn-secondary" id="testExitBtn">Back to Start</button>
       </header>
       <div class="layout-grid" id="testLayoutGrid"></div>
-      <footer class="screen-footer">
-        <button class="btn btn-secondary" id="testExitBtn">Back to Start</button>
-      </footer>
     </div>
 
     <!-- LOCAL TEST CAPTURE -->
@@ -207,7 +207,20 @@
       <footer class="screen-footer test-review-actions">
         <button class="btn btn-huge btn-primary" id="testDownloadBtn">Download Photo</button>
         <button class="btn btn-secondary" id="testRetakeBtn">Retake Photos</button>
+        <button class="btn btn-ghost" id="testGalleryBtn">View Gallery</button>
         <button class="btn btn-ghost" id="testDoneBtn">Back to Start</button>
+      </footer>
+    </div>
+
+    <!-- LOCAL TEST GALLERY -->
+    <div id="testGallery" class="screen-content hidden">
+      <header class="screen-header">
+        <h2>Test Gallery</h2>
+        <button class="btn btn-ghost btn-sm" id="testGalleryClearBtn" title="Clear all test photos">🗑 Clear All</button>
+      </header>
+      <main class="test-gallery-grid" id="testGalleryGrid"></main>
+      <footer class="screen-footer">
+        <button class="btn btn-secondary" id="testGalleryBackBtn">Back to Booth</button>
       </footer>
     </div>
   </div>
