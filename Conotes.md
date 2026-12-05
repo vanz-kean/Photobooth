@@ -1,0 +1,63 @@
+# Ctrl + Snap Project Notes
+
+## Recent work
+
+### GitHub synchronization
+
+- The local `main` branch had a commit that was not visible on GitHub.
+- The local branch initially had no upstream configured. GitHub's `main` also had newer README commits and a separate history, so a regular push would not work.
+- To preserve both histories, GitHub's `main` was merged with the local history using `--allow-unrelated-histories`. The merge was pushed successfully, and `main` now tracks `origin/main`.
+- The current synchronized branch tip is `e5e2a8c` (`Merge remote-tracking branch 'origin/main'`). It includes local commit `bed2ad0`.
+- Four files were already modified locally at the time of the push. They were not included in that push. Three have since been edited for the Test Booth work; `ctrl-snap/public/operator/index.html` remains a pre-existing, untouched local modification.
+
+### Standalone Test Booth
+
+The guest page previously had an uncommitted camera-preview flow. It has been changed into a local test session, accessible from the **Test Booth** button on the guest start screen. The normal operator-controlled session flow remains available separately.
+
+- Uses the laptop browser's camera (`getUserMedia`) instead of the server-connected booth camera.
+- Does not create a server session or require operator-side actions.
+- Loads photo layouts from `/api/layouts`, with built-in fallback layouts if loading fails.
+- Shows a five-second countdown before each capture, including between shots.
+- Builds a final image in the browser using the selected layout's slots, accent colors, and footer. The `3 Photos + Card` layout captures three photos and renders its fourth slot as a designed card.
+- Offers **Download Photo**, **Retake Photos**, and **Back to Start** actions.
+- Ignores operator WebSocket state messages while Test Booth is active. The camera is stopped when the tab is hidden and reacquired when the user returns.
+- Browser camera access requires `localhost` or a secure HTTPS origin. The application server still needs to be running to serve the guest page and layout data.
+
+Files changed for the Test Booth:
+
+- `ctrl-snap/public/guest/index.html`
+- `ctrl-snap/public/guest/guest.js`
+- `ctrl-snap/public/guest/guest.css`
+
+## Verification
+
+- `node --check ctrl-snap/public/guest/guest.js` passed.
+- `git diff --check` passed.
+- Tested in the browser at `http://localhost:3000/guest/`. Both the 2x2 grid and 3-photo-plus-card flows completed and rendered their final images.
+- An attempt to start another local server found port `3000` already in use; the existing server was used for browser testing.
+
+## Current repository state
+
+- Branch: `main`, synchronized with `origin/main`.
+- The Test Booth changes and this note file are local and have not been committed or pushed.
+- The worktree also contains a pre-existing modification in `ctrl-snap/public/operator/index.html`; it was left unchanged.
+
+## Ongoing notes
+
+- After each future task in this repository, append a timestamped entry in local time using `YYYY-MM-DD HH:mm:ss ±HH:MM`. Include what changed and how it was verified. Keep existing notes and add entries rather than replacing history.
+
+## Activity log
+
+- **2026-12-05 15:31:29 +08:00** — Investigated why the local commit was missing from GitHub; found that the local and remote branches had separate histories.
+- **2026-12-05 15:32:34 +08:00** — Preserved both histories with a merge, pushed `main`, and verified that the local and remote branch tips matched.
+- **2026-12-05 15:39:03 +08:00** — Started the standalone Test Booth work: laptop-camera capture, five-second countdowns, layout-based final preview, download and retake.
+- **2026-12-05 15:49:25 +08:00** — Created this project-notes file with the GitHub sync, Test Booth details, verification, and worktree notes.
+- **2026-12-05 15:50:35 +08:00** — Added the ongoing instruction to update these notes after repository tasks.
+- **2026-12-05 15:50:49 +08:00** — Added timestamps to the activity history and specified the timestamp format for future entries.
+
+## Usage
+
+1. Start the Ctrl + Snap application and open the guest page.
+2. Select **Test Booth** and allow camera access.
+3. Choose a photo layout. Captures start automatically after the five-second countdown.
+4. Download the finished design, retake the session, or return to the start screen.

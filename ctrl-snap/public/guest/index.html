@@ -23,6 +23,9 @@
       <button class="btn btn-huge btn-primary" id="attractStart" disabled>
         <span>Start Session</span>
       </button>
+      <button class="btn btn-secondary" id="testSessionBtn">
+        <span>📷 Test Booth</span>
+      </button>
       <div class="status-bar">
         <span class="status-item"><span class="dot" id="camDot"></span> Camera</span>
         <span class="status-item"><span class="dot" id="printerDot"></span> Printer</span>
@@ -158,6 +161,54 @@
         <h1>Back in a Moment</h1>
         <p>The booth is paused. Please wait for the attendant.</p>
       </div>
+    </div>
+
+    <!-- LOCAL TEST LAYOUT PICKER -->
+    <div id="testLayoutPicker" class="screen-content hidden">
+      <header class="screen-header">
+        <h2>Choose a Photo Design</h2>
+        <p class="tip">This test session uses your laptop camera only.</p>
+      </header>
+      <div class="layout-grid" id="testLayoutGrid"></div>
+      <footer class="screen-footer">
+        <button class="btn btn-secondary" id="testExitBtn">Back to Start</button>
+      </footer>
+    </div>
+
+    <!-- LOCAL TEST CAPTURE -->
+    <div id="testCapture" class="screen-content hidden">
+      <header class="screen-header">
+        <h2 id="testCaptureHeading">Get Ready</h2>
+        <div class="shot-counter" id="testCaptureCounter"></div>
+      </header>
+      <main class="live-view-wrap">
+        <div class="live-view-mirror">
+          <video id="testVideo" autoplay playsinline muted></video>
+          <div class="live-view-overlay" id="testCountdownOverlay" hidden>
+            <div class="countdown-number" id="testCountdownNumber">5</div>
+          </div>
+          <div class="flash-overlay" id="testFlashOverlay" hidden></div>
+        </div>
+        <p class="tip">Your next photo will be taken automatically.</p>
+      </main>
+      <footer class="screen-footer">
+        <button class="btn btn-secondary" id="testCancelBtn">Cancel Test</button>
+      </footer>
+    </div>
+
+    <!-- LOCAL TEST RESULT -->
+    <div id="testReview" class="screen-content hidden">
+      <header class="screen-header">
+        <h2>Your Photo Design</h2>
+      </header>
+      <main class="review-wrap test-review-wrap">
+        <img id="testResultImage" src="" alt="Finished photobooth design" />
+      </main>
+      <footer class="screen-footer test-review-actions">
+        <button class="btn btn-huge btn-primary" id="testDownloadBtn">Download Photo</button>
+        <button class="btn btn-secondary" id="testRetakeBtn">Retake Photos</button>
+        <button class="btn btn-ghost" id="testDoneBtn">Back to Start</button>
+      </footer>
     </div>
   </div>
 

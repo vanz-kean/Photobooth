@@ -12,6 +12,12 @@ let currentScreen = 'attract';
 let session = null;
 let countdownInterval = null;
 let layouts = [];
+let testModeActive = false;
+let testStream = null;
+let testCountdownTimer = null;
+let testCountdownPaused = false;
+let selectedTestLayout = null;
+let testShots = [];
 
 // ---- DOM Elements ----
 
@@ -24,7 +30,10 @@ const screens = {
   reviewStrip: document.getElementById('reviewStrip'),
   printing: document.getElementById('printing'),
   thankYou: document.getElementById('thankYou'),
-  paused: document.getElementById('paused')
+  paused: document.getElementById('paused'),
+  testLayoutPicker: document.getElementById('testLayoutPicker'),
+  testCapture: document.getElementById('testCapture'),
+  testReview: document.getElementById('testReview')
 };
 
 const elements = {
@@ -33,9 +42,11 @@ const elements = {
   camDot: document.getElementById('camDot'),
   printerDot: document.getElementById('printerDot'),
   welcomeText: document.getElementById('welcomeText'),
+  testSessionBtn: document.getElementById('testSessionBtn'),
 
   // Layout picker
   layoutGrid: document.getElementById('layoutGrid'),
+  testLayoutGrid: document.getElementById('testLayoutGrid'),
 
   // Get ready
   shotCounter: document.getElementById('shotCounter'),
@@ -72,7 +83,21 @@ const elements = {
   qrWrap: document.getElementById('qrWrap'),
 
   // Thank you
-  bookingLink: document.getElementById('bookingLink')
+  bookingLink: document.getElementById('bookingLink'),
+
+  // Local test session
+  testVideo: document.getElementById('testVideo'),
+  testCaptureHeading: document.getElementById('testCaptureHeading'),
+  testCaptureCounter: document.getElementById('testCaptureCounter'),
+  testCountdownOverlay: document.getElementById('testCountdownOverlay'),
+  testCountdownNumber: document.getElementById('testCountdownNumber'),
+  testFlashOverlay: document.getElementById('testFlashOverlay'),
+  testResultImage: document.getElementById('testResultImage'),
+  testExitBtn: document.getElementById('testExitBtn'),
+  testCancelBtn: document.getElementById('testCancelBtn'),
+  testDownloadBtn: document.getElementById('testDownloadBtn'),
+  testRetakeBtn: document.getElementById('testRetakeBtn'),
+  testDoneBtn: document.getElementById('testDoneBtn')
 };
 
 // ---- Screen Management ----
@@ -136,6 +161,8 @@ function sendWS(type, payload = {}) {
 }
 
 function handleWSMessage(msg) {
+  if (testModeActive) return;
+
   switch (msg.type) {
     case 'state':
       handleState(msg);
@@ -317,40 +344,64 @@ function stopLiveView() {
 
 // ---- Layout Rendering ----
 
-async function renderLayouts() {
+async function loadLayouts() {
   if (layouts.length === 0) {
     try {
       const res = await fetch('/api/layouts');
+      if (!res.ok) throw new Error(`Layout request failed: ${res.status}`);
       layouts = await res.json();
+      if (!Array.isArray(layouts) || layouts.length === 0) {
+        layouts = getDefaultLayouts();
+      }
     } catch (e) {
       console.error('[Guest] Failed to load layouts:', e);
       layouts = getDefaultLayouts();
     }
   }
+}
 
+async function renderLayouts() {
+  await loadLayouts();
   elements.layoutGrid.innerHTML = '';
 
   for (const layout of layouts) {
-    const card = document.createElement('button');
-    card.className = 'layout-card';
-    card.type = 'button';
-    card.innerHTML = `
-      <div class="layout-preview" data-layout="${layout.id}">
-        ${renderLayoutPreview(layout)}
-      </div>
-      <h3>${layout.name}</h3>
-    `;
-    card.addEventListener('click', () => pickLayout(layout.id));
-    elements.layoutGrid.appendChild(card);
+    elements.layoutGrid.appendChild(createLayoutCard(layout, () => pickLayout(layout.id)));
   }
+}
+
+function createLayoutCard(layout, onSelect) {
+  const card = document.createElement('button');
+  card.className = 'layout-card';
+  card.type = 'button';
+  const bounds = getLayoutBounds(layout);
+  card.innerHTML = `
+    <div class="layout-preview" data-layout="${layout.id}" style="aspect-ratio:${bounds.width}/${bounds.height}">
+      ${renderLayoutPreview(layout)}
+    </div>
+  `;
+  const name = document.createElement('h3');
+  name.textContent = layout.name;
+  card.appendChild(name);
+  card.addEventListener('click', onSelect);
+  return card;
 }
 
 function renderLayoutPreview(layout) {
   const slots = layout.slots || [];
-  return slots.map((slot, i) => `
-    <div class="layout-slot ${slots.length === 1 ? 'single' : 'strip'}"
-         style="width:${slot.w}px;height:${slot.h}px;left:${slot.x}px;top:${slot.y}px;position:absolute;"></div>
+  const { width, height } = getLayoutBounds(layout);
+  return slots.map(slot => `
+    <div class="layout-slot ${slot.type === 'card' ? 'design-slot' : ''}"
+         style="left:${slot.x / width * 100}%;top:${slot.y / height * 100}%;width:${slot.w / width * 100}%;height:${slot.h / height * 100}%;position:absolute;"></div>
   `).join('');
+}
+
+function getLayoutBounds(layout) {
+  const slots = layout.slots || [];
+  const footer = layout.footer;
+  return {
+    width: Math.max(1, ...slots.map(slot => slot.x + slot.w), footer ? footer.x + footer.w : 0),
+    height: Math.max(1, ...slots.map(slot => slot.y + slot.h), footer ? footer.y + footer.h : 0)
+  };
 }
 
 function getDefaultLayouts() {
@@ -375,16 +426,22 @@ function getDefaultLayouts() {
       { x: 60, y: 870, w: 510, h: 780 },
       { x: 600, y: 870, w: 510, h: 780 }
     ]},
-    { id: 'card-3-1', name: '3 Photos + Card', shots: 4, slots: [
+    { id: 'card-3-1', name: '3 Photos + Card', shots: 3, slots: [
       { x: 60, y: 60, w: 480, h: 360 },
       { x: 60, y: 450, w: 480, h: 360 },
       { x: 60, y: 840, w: 480, h: 360 },
-      { x: 60, y: 1230, w: 480, h: 360 }
+      { x: 60, y: 1230, w: 480, h: 360, type: 'card' }
     ]}
   ];
 }
 
 function pickLayout(layoutId) {
+  if (testModeActive) {
+    selectedTestLayout = layouts.find(layout => layout.id === layoutId);
+    if (selectedTestLayout) startTestCapture().catch(handleTestCameraError);
+    return;
+  }
+
   sendWS('guest:pickLayout', { layoutId });
 }
 
@@ -436,6 +493,234 @@ elements.printBtn.addEventListener('click', () => {
   sendWS('guest:print', { extraCopies: extra });
   playSound('tap');
 });
+
+// Local test session — uses the laptop camera without creating a server session.
+elements.testSessionBtn.addEventListener('click', async () => {
+  testModeActive = true;
+  testShots = [];
+  selectedTestLayout = null;
+
+  try {
+    await startTestCamera();
+    await loadLayouts();
+    elements.testLayoutGrid.innerHTML = '';
+    for (const layout of layouts) {
+      elements.testLayoutGrid.appendChild(createLayoutCard(layout, () => {
+        selectedTestLayout = layout;
+        startTestCapture().catch(handleTestCameraError);
+      }));
+    }
+    showScreen('testLayoutPicker');
+  } catch (err) {
+    testModeActive = false;
+    stopTestCamera();
+    handleTestCameraError(err);
+  }
+});
+
+elements.testExitBtn.addEventListener('click', endTestSession);
+elements.testCancelBtn.addEventListener('click', () => {
+  stopTestCountdown();
+  testShots = [];
+  showScreen('testLayoutPicker');
+});
+elements.testRetakeBtn.addEventListener('click', () => {
+  startTestCapture().catch(handleTestCameraError);
+});
+elements.testDoneBtn.addEventListener('click', endTestSession);
+elements.testDownloadBtn.addEventListener('click', () => {
+  const link = document.createElement('a');
+  link.href = elements.testResultImage.src;
+  link.download = `ctrl-snap-${Date.now()}.png`;
+  link.click();
+});
+
+async function startTestCamera() {
+  if (!navigator.mediaDevices?.getUserMedia) {
+    throw new Error('Camera access requires localhost or a secure HTTPS connection.');
+  }
+  if (testStream?.getTracks().some(track => track.readyState === 'live')) return;
+
+  stopTestCamera();
+  testStream = await navigator.mediaDevices.getUserMedia({
+    video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } },
+    audio: false
+  });
+  elements.testVideo.srcObject = testStream;
+  await elements.testVideo.play();
+}
+
+function stopTestCamera() {
+  if (testStream) {
+    testStream.getTracks().forEach(track => track.stop());
+    testStream = null;
+  }
+  elements.testVideo.srcObject = null;
+}
+
+async function startTestCapture() {
+  if (!selectedTestLayout) return;
+  await startTestCamera();
+  stopTestCountdown();
+  testShots = [];
+  elements.testCaptureCounter.textContent = `Photo 1 of ${getPhotoCount(selectedTestLayout)}`;
+  showScreen('testCapture');
+  startTestCountdown();
+}
+
+function getPhotoCount(layout) {
+  const photoSlots = (layout.slots || []).filter(slot => slot.type !== 'card');
+  return photoSlots.length || layout.shots || 1;
+}
+
+function startTestCountdown() {
+  let remaining = 5;
+  elements.testCountdownNumber.textContent = remaining;
+  elements.testCountdownOverlay.hidden = false;
+  elements.testCaptureHeading.textContent = `Photo ${testShots.length + 1} of ${getPhotoCount(selectedTestLayout)}`;
+  elements.testCaptureCounter.textContent = `Photo ${testShots.length + 1} of ${getPhotoCount(selectedTestLayout)}`;
+  testCountdownTimer = setInterval(() => {
+    remaining -= 1;
+    if (remaining === 0) {
+      stopTestCountdown();
+      captureTestPhoto().catch(handleTestCameraError);
+    } else {
+      elements.testCountdownNumber.textContent = remaining;
+    }
+  }, 1000);
+}
+
+function stopTestCountdown() {
+  if (testCountdownTimer) {
+    clearInterval(testCountdownTimer);
+    testCountdownTimer = null;
+  }
+  elements.testCountdownOverlay.hidden = true;
+}
+
+async function captureTestPhoto() {
+  const video = elements.testVideo;
+  if (video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA || !video.videoWidth || !video.videoHeight) {
+    throw new Error('The camera is not ready yet. Please try the test session again.');
+  }
+
+  const capture = document.createElement('canvas');
+  capture.width = video.videoWidth;
+  capture.height = video.videoHeight;
+  capture.getContext('2d').drawImage(video, 0, 0, capture.width, capture.height);
+  testShots.push(capture.toDataURL('image/jpeg', 0.92));
+  playSound('shutter');
+
+  const requiredShots = getPhotoCount(selectedTestLayout);
+  if (testShots.length < requiredShots) {
+    elements.testCaptureCounter.textContent = `Photo ${testShots.length} of ${requiredShots} captured`;
+    startTestCountdown();
+    return;
+  }
+
+  elements.testCaptureCounter.textContent = `${requiredShots} photos captured`;
+  elements.testResultImage.src = await createTestDesign(selectedTestLayout, testShots);
+  stopTestCamera();
+  showScreen('testReview');
+}
+
+async function createTestDesign(layout, photos) {
+  const slots = layout.slots || [];
+  if (slots.length === 0) throw new Error('This photo design has no image slots.');
+
+  const footer = layout.footer;
+  const { width, height } = getLayoutBounds(layout);
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext('2d');
+  const palette = getDesignPalette(layout.id);
+  context.fillStyle = palette.background;
+  context.fillRect(0, 0, width, height);
+
+  const images = await Promise.all(photos.map(loadImage));
+  let photoIndex = 0;
+  for (const slot of slots) {
+    context.fillStyle = '#ffffff';
+    context.fillRect(slot.x, slot.y, slot.w, slot.h);
+    if (slot.type === 'card') {
+      drawDesignCard(context, slot, palette);
+      continue;
+    }
+    drawPhotoCover(context, images[photoIndex], slot);
+    photoIndex += 1;
+    context.strokeStyle = palette.accent;
+    context.lineWidth = Math.max(8, Math.round(width / 150));
+    context.strokeRect(slot.x, slot.y, slot.w, slot.h);
+  }
+
+  if (footer) {
+    context.fillStyle = palette.accent;
+    context.fillRect(footer.x, footer.y, footer.w, footer.h);
+    context.fillStyle = '#ffffff';
+    context.textAlign = 'center';
+    context.textBaseline = 'middle';
+    context.font = `700 ${Math.max(32, Math.round(footer.h * 0.38))}px Arial, sans-serif`;
+    context.fillText('CTRL + SNAP  •  GOOD TIMES, ALWAYS', footer.x + footer.w / 2, footer.y + footer.h / 2);
+  }
+
+  return canvas.toDataURL('image/png');
+}
+
+function getDesignPalette(layoutId) {
+  const palettes = {
+    'strip-4': { background: '#fff4f7', accent: '#e85d8f' },
+    'strip-3': { background: '#fff8ee', accent: '#e78655' },
+    single: { background: '#fff8d9', accent: '#d49b20' },
+    'grid-4': { background: '#edf7ff', accent: '#4d91c6' },
+    'card-3-1': { background: '#f5efff', accent: '#8663ad' }
+  };
+  return palettes[layoutId] || { background: '#fff4f7', accent: '#e85d8f' };
+}
+
+function loadImage(source) {
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+    image.onload = () => resolve(image);
+    image.onerror = () => reject(new Error('Could not load a captured photo into the final design.'));
+    image.src = source;
+  });
+}
+
+function drawPhotoCover(context, image, slot) {
+  const scale = Math.max(slot.w / image.width, slot.h / image.height);
+  const width = slot.w / scale;
+  const height = slot.h / scale;
+  const x = (image.width - width) / 2;
+  const y = (image.height - height) / 2;
+  context.drawImage(image, x, y, width, height, slot.x, slot.y, slot.w, slot.h);
+}
+
+function drawDesignCard(context, slot, palette) {
+  context.fillStyle = '#ffffff';
+  context.fillRect(slot.x, slot.y, slot.w, slot.h);
+  context.fillStyle = palette.accent;
+  context.textAlign = 'center';
+  context.textBaseline = 'middle';
+  context.font = `700 ${Math.max(48, Math.round(slot.h * 0.22))}px Arial, sans-serif`;
+  context.fillText('Ctrl + Snap', slot.x + slot.w / 2, slot.y + slot.h * 0.43);
+  context.font = `600 ${Math.max(26, Math.round(slot.h * 0.09))}px Arial, sans-serif`;
+  context.fillText('MADE WITH MEMORIES', slot.x + slot.w / 2, slot.y + slot.h * 0.72);
+}
+
+function endTestSession() {
+  stopTestCountdown();
+  stopTestCamera();
+  testModeActive = false;
+  selectedTestLayout = null;
+  testShots = [];
+  showScreen('attract');
+}
+
+function handleTestCameraError(error) {
+  console.error('[Guest] Test session failed:', error);
+  alert(`Could not complete the test session: ${error.message}`);
+}
 
 // Keyboard support (space bar = snap)
 document.addEventListener('keydown', (e) => {
@@ -505,8 +790,22 @@ fetch('/api/settings/welcome_text')
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     stopLiveView();
+    if (testModeActive) {
+      testCountdownPaused = Boolean(testCountdownTimer);
+      stopTestCountdown();
+      stopTestCamera();
+    }
   } else if (currentScreen === 'getReady') {
     startLiveView();
+  } else if (testModeActive && ['testLayoutPicker', 'testCapture'].includes(currentScreen)) {
+    startTestCamera()
+      .then(() => {
+        if (testCountdownPaused) {
+          testCountdownPaused = false;
+          startTestCountdown();
+        }
+      })
+      .catch(handleTestCameraError);
   }
 });
 
