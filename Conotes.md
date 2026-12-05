@@ -36,6 +36,12 @@ Files changed for the Test Booth:
 - The new JSON layouts are marked `testOnly` so normal operator sessions continue using layouts supported by the existing session and operator configuration.
 - Preserved the concurrently added local Test Gallery. Captured layouts remain saved in browser storage, and gallery thumbnails now contain the full design rather than cropping wide layouts.
 
+### Template alignment and sizing fixes
+
+- Corrected layout canvas bounds to include balanced outer margins and honor each template's sheet dimensions and DPI. SVG previews now explicitly preserve aspect ratio and center the artboard.
+- Adjusted the single-photo, 2x2 grid, portrait pair, hero, six-grid, and wide-panel geometry to fit their intended sheet sizes with even margins.
+- Updated fallback template geometry to match the layout files so the picker remains consistent if the layouts API is unavailable.
+
 ## Verification
 
 - `node --check ctrl-snap/public/guest/guest.js` passed.
@@ -43,6 +49,7 @@ Files changed for the Test Booth:
 - Tested in the browser at `http://localhost:3000/guest/`. Both the 2x2 grid and 3-photo-plus-card flows completed and rendered their final images.
 - Verified that all nine layouts display in three columns at a 1207px viewport and that the first card is fully visible at 460px screen height; the mobile-width picker switches to one column.
 - Captured the new **Portrait Pair** layout successfully; the final image was 1140 × 1800 and appeared in the Test Gallery.
+- Rechecked all nine template previews and confirmed each content area has balanced 60px margins. Browser captures now render **Big Group Shot** at 1800 × 1200 and **Portrait Pair** at 1200 × 1800.
 - All layout JSON files parsed successfully.
 - An attempt to start another local server found port `3000` already in use; the existing server was used for browser testing.
 
@@ -51,6 +58,7 @@ Files changed for the Test Booth:
 - Branch: `main`, synchronized with `origin/main`.
 - The Test Booth, template gallery, documentation, and recent related changes are local and have not been committed or pushed.
 - During the template work, `ctrl-snap/Clnotes.md`, the operator JS/CSS, and server DB/session files also had uncommitted changes. They were preserved and not modified for this task.
+- As of the latest check, `ctrl-snap/public/operator/index.html`, operator JS/CSS, and `ctrl-snap/server/index.js` are also modified locally and were left untouched by the template-alignment fix.
 
 ## Ongoing notes
 
@@ -65,6 +73,7 @@ Files changed for the Test Booth:
 - **2026-12-05 15:50:35 +08:00** — Added the ongoing instruction to update these notes after repository tasks.
 - **2026-12-05 15:50:49 +08:00** — Added timestamps to the activity history and specified the timestamp format for future entries.
 - **2026-12-05 16:13:53 +08:00** — Expanded the Test Booth to nine layouts, redesigned the responsive picker, preserved and checked the local gallery flow, and recorded the verification results.
+- **2026-12-05 16:24:37 +08:00** — Fixed asymmetric template bounds and sheet geometry; verified balanced previews and correctly sized final captures.
 
 ## Usage
 

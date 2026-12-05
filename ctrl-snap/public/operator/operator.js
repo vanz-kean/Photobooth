@@ -73,6 +73,9 @@ const elements = {
 
   // Gallery tab
   uploadTableBody: document.querySelector('#uploadTable tbody'),
+  galleryGrid: document.getElementById('galleryGrid'),
+  galleryEmpty: document.getElementById('galleryEmpty'),
+  galleryEventSelect: document.getElementById('galleryEventSelect'),
 
   // Setup tab
   cameraDriverSelect: document.getElementById('cameraDriverSelect'),
@@ -271,7 +274,10 @@ function switchTab(tabName) {
   switch (tabName) {
     case 'events': loadEvents(); break;
     case 'sales': loadSalesEvents(); break;
-    case 'gallery': loadUploads(); break;
+    case 'gallery':
+      loadUploads();
+      loadGallery();
+      break;
     case 'setup': loadSetup(); break;
   }
 }
@@ -365,6 +371,19 @@ async function loadUploads() {
     renderUploadsTable();
   } catch (e) {
     console.error('[Operator] Failed to load uploads:', e);
+  }
+}
+
+async function loadGallery() {
+  try {
+    const eventId = elements.galleryEventSelect.value || undefined;
+    const res = await fetch(`/api/gallery${eventId ? `?eventId=${eventId}` : ''}`);
+    const sessions = await res.json();
+    renderGallery(sessions);
+    updateGalleryEventSelect();
+  } catch (e) {
+    console.error('[Operator] Failed to load gallery:', e);
+    showToast('Failed to load gallery', 'error');
   }
 }
 
@@ -529,6 +548,77 @@ function renderUploadsTable() {
   });
 }
 
+function renderGallery(sessions) {
+  elements.galleryGrid.innerHTML = '';
+
+  if (!sessions.length) {
+    elements.galleryGrid.classList.add('hidden');
+    elements.galleryEmpty.classList.remove('hidden');
+    return;
+  }
+
+  elements.galleryGrid.classList.remove('hidden');
+  elements.galleryEmpty.classList.add('hidden');
+
+  for (const session of sessions) {
+    const shots = session.shots || [];
+    if (!shots.length) continue;
+
+    const item = document.createElement('div');
+    item.className = 'gallery-item';
+    item.innerHTML = `
+      <img class="gallery-item-image" src="/api/session/${session.id}/shot/${shots[0].shot_no}?t=${Date.now()}" alt="Session ${session.id.slice(0, 8)}" />
+      <div class="gallery-item-info">
+        <span class="gallery-item-event">${escapeHtml(session.eventName || session.eventId)}</span>
+        <div class="gallery-item-meta">
+          <span class="gallery-item-badge">${session.layoutName || session.layoutId}</span>
+          <span>${shots.length} photo${shots.length > 1 ? 's' : ''}</span>
+          <span>${formatDate(session.eventDate || session.endedAt || session.createdAt)}</span>
+          <span>Gallery: <code>${session.galleryCode}</code></span>
+        </div>
+      </div>
+    `;
+    item.addEventListener('click', () => openGallerySession(session));
+    elements.galleryGrid.appendChild(item);
+  }
+}
+
+function openGallerySession(session) {
+  // Show session details with all shots in a modal
+  const shots = session.shots || [];
+  elements.modalTitle.textContent = `${session.eventName} — ${session.layoutName}`;
+  elements.modalBody.innerHTML = `
+    <div class="gallery-modal-grid">
+      ${shots.map(shot => `
+        <img class="gallery-modal-image" src="/api/session/${session.id}/shot/${shot.shot_no}?t=${Date.now()}" alt="Shot ${shot.shot_no}" />
+      `).join('')}
+    </div>
+    <div class="gallery-modal-info">
+      <p><strong>Event:</strong> ${escapeHtml(session.eventName || session.eventId)}</p>
+      <p><strong>Date:</strong> ${formatDate(session.eventDate || session.endedAt || session.createdAt)}</p>
+      <p><strong>Layout:</strong> ${session.layoutName || session.layoutId}</p>
+      <p><strong>Gallery Code:</strong> <code>${session.galleryCode}</code></p>
+      <p><strong>Session ID:</strong> <code>${session.id}</code></p>
+    </div>
+  `;
+  elements.modalFooter.innerHTML = `
+    <button class="btn btn-secondary" onclick="closeModal()">Close</button>
+  `;
+  openModal();
+}
+
+function updateGalleryEventSelect() {
+  const currentValue = elements.galleryEventSelect.value;
+  elements.galleryEventSelect.innerHTML = '<option value="">All Events</option>';
+  events.forEach(e => {
+    const opt = document.createElement('option');
+    opt.value = e.id;
+    opt.textContent = e.name;
+    elements.galleryEventSelect.appendChild(opt);
+  });
+  elements.galleryEventSelect.value = currentValue;
+}
+
 function renderPrinterSelect() {
   elements.printerSelect.innerHTML = '<option value="">Select Printer</option>';
   printers.forEach(p => {
@@ -565,6 +655,7 @@ elements.testPrintBtn.addEventListener('click', () => sendWS('operator:testPrint
 elements.newEventBtn.addEventListener('click', () => openEventModal());
 elements.salesEventSelect.addEventListener('change', (e) => loadSales(e.target.value));
 elements.exportCsvBtn.addEventListener('click', exportSalesCSV);
+elements.galleryEventSelect.addEventListener('change', (e) => loadGallery());
 
 // Setup tab
 elements.cameraDriverSelect.addEventListener('change', (e) => {

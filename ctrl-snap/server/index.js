@@ -477,6 +477,55 @@ app.post('/api/sessions/:id/resume', async (req, res) => {
   }
 });
 
+app.get('/api/gallery', async (req, res) => {
+  try {
+    const { eventId, limit = 50, offset = 0 } = req.query;
+    let sessions = [];
+
+    if (eventId) {
+      sessions = db.getSessionsByEvent(eventId);
+    } else {
+      const events = db.getEvents();
+      for (const e of events) {
+        sessions.push(...db.getSessionsByEvent(e.id));
+      }
+    }
+
+    sessions = sessions
+      .filter(s => s.state === 'done' && s.shots && s.shots.some(sh => sh.kept))
+      .sort((a, b) => new Date(b.endedAt || b.updatedAt) - new Date(a.endedAt || a.updatedAt))
+      .slice(Number(offset), Number(offset) + Number(limit));
+
+    const enriched = await Promise.all(sessions.map(async (session) => {
+      const shots = db.getShots(session.id).filter(sh => sh.kept);
+      const event = db.getEvent(session.eventId);
+      return {
+        ...session,
+        shots,
+        eventName: event?.name || session.eventId,
+        eventDate: event?.date,
+        layoutName: getLayoutName(session.layoutId)
+      };
+    }));
+
+    res.json(enriched);
+  } catch (e) {
+    console.error('[API] Gallery error:', e);
+    res.status(500).json({ error: e.message });
+  }
+});
+
+function getLayoutName(layoutId) {
+  const names = {
+    'strip-4': 'Classic Strip (4)',
+    'strip-3': 'Short Strip (3)',
+    'single': 'Big Group Shot (1)',
+    'grid-4': '2x2 Grid (4)',
+    'card-3-1': '3 Photos + Card (4)'
+  };
+  return names[layoutId] || layoutId;
+}
+
 app.get('/api/sales/:eventId', (req, res) => {
   res.json(db.getEventSales(req.params.eventId));
 });

@@ -208,6 +208,24 @@
         <section class="tab-panel" id="tab-gallery" role="tabpanel">
           <div class="panel-header">
             <h2>Gallery & Uploads</h2>
+            <div class="panel-actions">
+              <select class="input input-sm" id="galleryEventSelect">
+                <option value="">All Events</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Photo Gallery</h3>
+            <div id="galleryGrid" class="gallery-grid"></div>
+            <div id="galleryEmpty" class="gallery-empty hidden">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                <rect x="3" y="3" width="18" height="18" rx="2" />
+                <circle cx="8.5" cy="8.5" r="1.5" />
+                <path d="M21 15l-5-5L5 21" />
+              </svg>
+              <p>No completed sessions with photos yet.</p>
+            </div>
           </div>
 
           <div class="card">

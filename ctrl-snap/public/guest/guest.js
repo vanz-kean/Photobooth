@@ -428,7 +428,7 @@ function renderLayoutPreview(layout) {
   ` : '';
 
   return `
-    <svg class="layout-artboard" viewBox="0 0 ${width} ${height}" aria-hidden="true" focusable="false">
+    <svg class="layout-artboard" viewBox="0 0 ${width} ${height}" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
       <rect class="layout-artboard-background" x="0" y="0" width="${width}" height="${height}" rx="${Math.min(width, height) * 0.025}" />
       ${slotMarkup}
       ${footer}
@@ -438,50 +438,60 @@ function renderLayoutPreview(layout) {
 
 function getLayoutBounds(layout) {
   const slots = layout.slots || [];
-  const footer = layout.footer;
+  const positionedElements = [...slots, layout.footer].filter(Boolean);
+  if (positionedElements.length === 0) return { width: 1, height: 1 };
+
+  const insetX = Math.max(0, Math.min(...positionedElements.map(item => item.x)));
+  const insetY = Math.max(0, Math.min(...positionedElements.map(item => item.y)));
+  const contentWidth = Math.max(...positionedElements.map(item => item.x + item.w));
+  const contentHeight = Math.max(...positionedElements.map(item => item.y + item.h));
+  const dpi = layout.sheet?.dpi || 0;
+  const sheetWidth = layout.sheet?.widthIn ? layout.sheet.widthIn * dpi : 0;
+  const sheetHeight = layout.sheet?.heightIn ? layout.sheet.heightIn * dpi : 0;
+
   return {
-    width: Math.max(1, ...slots.map(slot => slot.x + slot.w), footer ? footer.x + footer.w : 0),
-    height: Math.max(1, ...slots.map(slot => slot.y + slot.h), footer ? footer.y + footer.h : 0)
+    width: Math.ceil(Math.max(sheetWidth, contentWidth + insetX)),
+    height: Math.ceil(Math.max(sheetHeight, contentHeight + insetY))
   };
 }
 
 function getDefaultLayouts() {
   return [
     { id: 'strip-4', name: 'Classic Strip', shots: 4, slots: [
-      { x: 60, y: 60, w: 480, h: 360 },
-      { x: 60, y: 450, w: 480, h: 360 },
-      { x: 60, y: 840, w: 480, h: 360 },
-      { x: 60, y: 1230, w: 480, h: 360 }
-    ]},
+      { x: 60, y: 60, w: 1080, h: 720 },
+      { x: 60, y: 840, w: 1080, h: 720 },
+      { x: 60, y: 1620, w: 1080, h: 720 },
+      { x: 60, y: 2400, w: 1080, h: 720 }
+    ], footer: { x: 60, y: 3180, w: 1080, h: 200 }},
     { id: 'strip-3', name: 'Short Strip', shots: 3, slots: [
-      { x: 60, y: 60, w: 480, h: 480 },
-      { x: 60, y: 570, w: 480, h: 480 },
-      { x: 60, y: 1080, w: 480, h: 480 }
-    ]},
-    { id: 'single', name: 'Big Group Shot', shots: 1, slots: [
-      { x: 60, y: 60, w: 1080, h: 1620 }
-    ]},
-    { id: 'grid-4', name: '2x2 Grid', shots: 4, slots: [
-      { x: 60, y: 60, w: 510, h: 780 },
-      { x: 600, y: 60, w: 510, h: 780 },
-      { x: 60, y: 870, w: 510, h: 780 },
-      { x: 600, y: 870, w: 510, h: 780 }
-    ]},
+      { x: 60, y: 60, w: 1080, h: 960 },
+      { x: 60, y: 1080, w: 1080, h: 960 },
+      { x: 60, y: 2100, w: 1080, h: 960 }
+    ], footer: { x: 60, y: 3120, w: 1080, h: 200 }},
+    { id: 'single', name: 'Big Group Shot', shots: 1, sheet: { widthIn: 6, heightIn: 4, dpi: 300 }, slots: [
+      { x: 60, y: 60, w: 1680, h: 945 }
+    ], footer: { x: 60, y: 1035, w: 1680, h: 105 }},
+    { id: 'grid-4', name: '2x2 Grid', shots: 4, sheet: { widthIn: 4, heightIn: 6, dpi: 300 }, slots: [
+      { x: 60, y: 60, w: 510, h: 720 },
+      { x: 630, y: 60, w: 510, h: 720 },
+      { x: 60, y: 840, w: 510, h: 720 },
+      { x: 630, y: 840, w: 510, h: 720 }
+    ], footer: { x: 60, y: 1620, w: 1080, h: 120 }},
     { id: 'card-3-1', name: '3 Photos + Card', shots: 3, slots: [
-      { x: 60, y: 60, w: 480, h: 360 },
-      { x: 60, y: 450, w: 480, h: 360 },
-      { x: 60, y: 840, w: 480, h: 360 },
-      { x: 60, y: 1230, w: 480, h: 360, type: 'card' }
-    ]},
-    { id: 'duo-portrait', name: 'Portrait Pair', description: 'Two full-height portraits side by side', testOnly: true, shots: 2, slots: [
-      { x: 60, y: 60, w: 510, h: 1620 },
-      { x: 630, y: 60, w: 510, h: 1620 }
-    ], footer: { x: 60, y: 1710, w: 1080, h: 90 }},
+      { x: 60, y: 60, w: 1080, h: 720 },
+      { x: 60, y: 840, w: 1080, h: 720 },
+      { x: 60, y: 1620, w: 1080, h: 720 },
+      { x: 60, y: 2400, w: 1080, h: 720, type: 'card' }
+    ], footer: { x: 60, y: 3180, w: 1080, h: 200 }},
+    { id: 'duo-portrait', name: 'Portrait Pair', description: 'Two full-height portraits side by side', testOnly: true, shots: 2, sheet: { widthIn: 4, heightIn: 6, dpi: 300 }, slots: [
+      { x: 60, y: 60, w: 510, h: 1560 },
+      { x: 630, y: 60, w: 510, h: 1560 }
+    ], footer: { x: 60, y: 1650, w: 1080, h: 90 }},
     { id: 'hero-three', name: 'Big Moment + Two', description: 'One large feature photo with two smaller moments below', testOnly: true, shots: 3, slots: [
       { x: 60, y: 60, w: 1080, h: 840 },
       { x: 60, y: 960, w: 510, h: 690 },
       { x: 630, y: 960, w: 510, h: 690 }
-    ], footer: { x: 60, y: 1680, w: 1080, h: 120 }},
+    ], footer: { x: 60, y: 1680, w: 1080, h: 60 }},
     { id: 'six-grid', name: 'Six Snapshot Grid', description: 'Six square moments arranged in two columns', testOnly: true, shots: 6, slots: [
       { x: 60, y: 60, w: 510, h: 480 },
       { x: 630, y: 60, w: 510, h: 480 },
@@ -489,12 +499,12 @@ function getDefaultLayouts() {
       { x: 630, y: 570, w: 510, h: 480 },
       { x: 60, y: 1080, w: 510, h: 480 },
       { x: 630, y: 1080, w: 510, h: 480 }
-    ], footer: { x: 60, y: 1590, w: 1080, h: 120 }},
+    ], footer: { x: 60, y: 1620, w: 1080, h: 120 }},
     { id: 'triple-wide', name: 'Wide Three Panel', description: 'Three portrait photos in a wide landscape strip', testOnly: true, shots: 3, slots: [
-      { x: 60, y: 60, w: 540, h: 1080 },
-      { x: 630, y: 60, w: 540, h: 1080 },
-      { x: 1200, y: 60, w: 540, h: 1080 }
-    ], footer: { x: 60, y: 1140, w: 1680, h: 120 }}
+      { x: 60, y: 60, w: 540, h: 960 },
+      { x: 630, y: 60, w: 540, h: 960 },
+      { x: 1200, y: 60, w: 540, h: 960 }
+    ], footer: { x: 60, y: 1050, w: 1680, h: 90 }}
   ];
 }
 
