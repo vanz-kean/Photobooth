@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ctrl + Snap — Operator</title>
+  <link rel="stylesheet" href="/shared/styles.css">
+  <link rel="stylesheet" href="operator.css">
+</head>
+<body>
+  <div id="app" class="operator-app">
+    <!-- TOP STATUS BAR -->
+    <header class="status-bar">
+      <div class="status-left">
+        <h1 class="app-title">Ctrl + Snap</h1>
+        <span class="version">v0.1.0</span>
+      </div>
+      <div class="status-center">
+        <div class="status-item">
+          <span class="status-dot" id="camStatus"></span>
+          <span>Camera</span>
+          <span class="status-text" id="camStatusText">Disconnected</span>
+        </div>
+        <div class="status-divider"></div>
+        <div class="status-item">
+          <span class="status-dot" id="printerStatus"></span>
+          <span>Printer</span>
+          <span class="status-text" id="printerStatusText">Ready</span>
+        </div>
+        <div class="status-divider"></div>
+        <div class="status-item">
+          <span class="status-dot" id="diskStatus"></span>
+          <span>Disk</span>
+          <span class="status-text" id="diskStatusText">∞</span>
+        </div>
+        <div class="status-divider"></div>
+        <div class="status-item">
+          <span class="status-dot" id="uploadStatus"></span>
+          <span>Upload</span>
+          <span class="status-text" id="uploadStatusText">Idle</span>
+        </div>
+      </div>
+      <div class="status-right">
+        <button class="btn btn-secondary" id="pauseBooth">Pause Booth</button>
+        <button class="btn btn-ghost" id="settingsBtn">⚙</button>
+      </div>
+    </header>
+
+    <!-- MAIN CONTENT -->
+    <main class="operator-main">
+      <!-- SIDEBAR NAVIGATION -->
+      <nav class="sidebar" id="sidebar">
+        <ul class="nav-list">
+          <li><button class="nav-btn active" data-tab="booth"><span>📷</span> Booth</button></li>
+          <li><button class="nav-btn" data-tab="events"><span>🎪</span> Events</button></li>
+          <li><button class="nav-btn" data-tab="sales"><span>💰</span> Sales</button></li>
+          <li><button class="nav-btn" data-tab="gallery"><span>☁️</span> Gallery</button></li>
+          <li><button class="nav-btn" data-tab="setup"><span>🔧</span> Setup</button></li>
+        </ul>
+        <div class="sidebar-footer">
+          <button class="btn btn-ghost btn-sm" id="lockBtn">🔒 Lock</button>
+        </div>
+      </nav>
+
+      <!-- TAB PANELS -->
+      <div class="tab-panels">
+        <!-- BOOTH TAB -->
+        <section class="tab-panel active" id="tab-booth" role="tabpanel">
+          <div class="panel-header">
+            <h2>Booth Control</h2>
+            <div class="panel-actions">
+              <button class="btn btn-primary" id="newSessionBtn">+ New Session</button>
+            </div>
+          </div>
+
+          <div class="booth-grid">
+            <!-- Current Session -->
+            <div class="card session-card" id="currentSessionCard">
+              <div class="card-header">
+                <h3>Current Session</h3>
+                <span class="badge" id="sessionStateBadge">IDLE</span>
+              </div>
+              <div class="session-info" id="sessionInfo">
+                <p class="session-empty">No active session. Click "New Session" to start.</p>
+              </div>
+              <div class="session-actions" id="sessionActions" hidden>
+                <button class="btn btn-secondary" id="voidSessionBtn">Void Session</button>
+                <button class="btn btn-primary" id="finishInterruptedBtn" hidden>Finish Session</button>
+                <button class="btn btn-secondary" id="discardInterruptedBtn" hidden>Discard</button>
+              </div>
+            </div>
+
+            <!-- Interrupted Sessions -->
+            <div class="card" id="interruptedCard">
+              <div class="card-header">
+                <h3>Interrupted Sessions</h3>
+              </div>
+              <div id="interruptedList">
+                <p class="session-empty">No interrupted sessions.</p>
+              </div>
+            </div>
+
+            <!-- Quick Actions -->
+            <div class="card">
+              <div class="card-header">
+                <h3>Quick Tests</h3>
+              </div>
+              <div class="button-group">
+                <button class="btn btn-secondary" id="testShotBtn">Test Shot</button>
+                <button class="btn btn-secondary" id="testPrintBtn">Test Print</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- EVENTS TAB -->
+        <section class="tab-panel" id="tab-events" role="tabpanel">
+          <div class="panel-header">
+            <h2>Events</h2>
+            <div class="panel-actions">
+              <button class="btn btn-primary" id="newEventBtn">+ New Event</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="table-wrapper">
+              <table class="data-table" id="eventsTable">
+                <thead>
+                  <tr>
+                    <th>Name</th>
+                    <th>Date</th>
+                    <th>Venue</th>
+                    <th>Mode</th>
+                    <th>Session Price</th>
+                    <th>Copy Price</th>
+                    <th>Layouts</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- SALES TAB -->
+        <section class="tab-panel" id="tab-sales" role="tabpanel">
+          <div class="panel-header">
+            <h2>Sales</h2>
+            <div class="panel-actions">
+              <select class="input input-sm" id="salesEventSelect">
+                <option value="">Select Event</option>
+              </select>
+              <button class="btn btn-secondary" id="exportCsvBtn">Export CSV</button>
+            </div>
+          </div>
+
+          <div class="sales-summary" id="salesSummary" hidden>
+            <div class="stat-card">
+              <span class="stat-value" id="statSessions">0</span>
+              <span class="stat-label">Sessions</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-value" id="statRevenue">₱0</span>
+              <span class="stat-label">Revenue</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-value" id="statCash">₱0</span>
+              <span class="stat-label">Cash</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-value" id="statGcash">₱0</span>
+              <span class="stat-label">GCash</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-value" id="statExtraCopies">0</span>
+              <span class="stat-label">Extra Copies</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-value" id="statAvgCopies">0</span>
+              <span class="stat-label">Avg Copies/Session</span>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="table-wrapper">
+              <table class="data-table" id="salesTable">
+                <thead>
+                  <tr>
+                    <th>Time</th>
+                    <th>Session</th>
+                    <th>Type</th>
+                    <th>Method</th>
+                    <th>Amount</th>
+                    <th>Copies</th>
+                    <th>Note</th>
+                    <th>GCash Ref</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- GALLERY TAB -->
+        <section class="tab-panel" id="tab-gallery" role="tabpanel">
+          <div class="panel-header">
+            <h2>Gallery & Uploads</h2>
+          </div>
+
+          <div class="card">
+            <h3>Upload Queue</h3>
+            <div class="table-wrapper">
+              <table class="data-table" id="uploadTable">
+                <thead>
+                  <tr>
+                    <th>Event</th>
+                    <th>Session</th>
+                    <th>Gallery Code</th>
+                    <th>Status</th>
+                    <th>Attempts</th>
+                    <th>Last Error</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- SETUP TAB -->
+        <section class="tab-panel" id="tab-setup" role="tabpanel">
+          <div class="panel-header">
+            <h2>Setup</h2>
+          </div>
+
+          <div class="setup-grid">
+            <div class="card">
+              <h3>Camera</h3>
+              <div class="form-group">
+                <label class="label">Driver</label>
+                <select class="input" id="cameraDriverSelect">
+                  <option value="mock">Mock (Development)</option>
+                  <option value="digicam">digiCamControl</option>
+                </select>
+              </div>
+              <div class="form-group" id="digicamConfig" hidden>
+                <label class="label">Install Path</label>
+                <input class="input" id="digicamPath" type="text" placeholder="C:\Program Files (x86)\digiCamControl" />
+              </div>
+              <button class="btn btn-secondary" id="connectCameraBtn">Connect Camera</button>
+              <p class="hint" id="cameraHint"></p>
+            </div>
+
+            <div class="card">
+              <h3>Printer</h3>
+              <div class="form-group">
+                <label class="label">Printer Name</label>
+                <select class="input" id="printerSelect"></select>
+              </div>
+              <button class="btn btn-secondary" id="refreshPrintersBtn">Refresh</button>
+              <p class="hint" id="printerHint"></p>
+            </div>
+
+            <div class="card">
+              <h3>Sound</h3>
+              <label class="checkbox-label">
+                <input type="checkbox" id="muteSound" />
+                <span>Mute all sounds</span>
+              </label>
+            </div>
+
+            <div class="card">
+              <h3>Retake Limit</h3>
+              <div class="form-group">
+                <label class="label">Default Retakes per Session</label>
+                <input class="input" type="number" id="retakeLimit" min="0" max="10" value="2" />
+              </div>
+            </div>
+
+            <div class="card">
+              <h3>Data Management</h3>
+              <button class="btn btn-secondary" id="backupDataBtn">Backup Data Folder</button>
+              <button class="btn btn-ghost" id="openDataFolderBtn">Open Data Folder</button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- MODALS -->
+  <div class="overlay hidden" id="modalOverlay">
+    <div class="modal" id="modal">
+      <div class="modal-header">
+        <h3 id="modalTitle">Modal Title</h3>
+        <button class="btn btn-ghost btn-sm" id="modalClose">×</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+      <div class="modal-footer" id="modalFooter"></div>
+    </div>
+  </div>
+
+  <script type="module" src="operator.js"></script>
+</body>
+</html>

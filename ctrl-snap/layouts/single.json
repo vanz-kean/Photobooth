@@ -1,0 +1,13 @@
+{
+  "id": "single",
+  "name": "Big Group Shot",
+  "description": "Single large landscape photo for groups up to 6",
+  "sheet": { "widthIn": 6, "heightIn": 4, "dpi": 300 },
+  "shots": 1,
+  "slots": [
+    { "x": 60, "y": 60, "w": 1680, "h": 1120 }
+  ],
+  "footer": { "x": 60, "y": 1220, "w": 1680, "h": 140 },
+  "qr": { "x": 1600, "y": 1230, "size": 140 },
+  "duplicateOnSheet": false
+}

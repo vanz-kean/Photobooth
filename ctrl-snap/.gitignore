@@ -1,0 +1,35 @@
+# Dependencies
+node_modules/
+
+# Data (generated at runtime)
+data/
+!data/.gitkeep
+
+# Logs
+*.log
+logs/
+
+# Test outputs
+test-shots/
+
+# Environment
+.env
+.env.local
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+Thumbs.db
+.DS_Store
+
+# Build artifacts
+dist/
+build/
+
+# Temporary files
+*.tmp
+*.temp

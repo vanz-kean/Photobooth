@@ -1,0 +1,16 @@
+{
+  "id": "grid-4",
+  "name": "2x2 Grid",
+  "description": "Four photos in a 2x2 grid",
+  "sheet": { "widthIn": 4, "heightIn": 6, "dpi": 300 },
+  "shots": 4,
+  "slots": [
+    { "x": 60, "y": 60, "w": 510, "h": 780 },
+    { "x": 630, "y": 60, "w": 510, "h": 780 },
+    { "x": 60, "y": 900, "w": 510, "h": 780 },
+    { "x": 630, "y": 900, "w": 510, "h": 780 }
+  ],
+  "footer": { "x": 60, "y": 1720, "w": 1080, "h": 200 },
+  "qr": { "x": 1000, "y": 1740, "size": 180 },
+  "duplicateOnSheet": false
+}

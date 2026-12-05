@@ -1,0 +1,15 @@
+{
+  "id": "strip-3",
+  "name": "Short Strip",
+  "description": "3-shot vertical strip with larger photos",
+  "sheet": { "widthIn": 4, "heightIn": 6, "dpi": 300 },
+  "shots": 3,
+  "slots": [
+    { "x": 60, "y": 60, "w": 1080, "h": 960 },
+    { "x": 60, "y": 1080, "w": 1080, "h": 960 },
+    { "x": 60, "y": 2100, "w": 1080, "h": 960 }
+  ],
+  "footer": { "x": 60, "y": 3120, "w": 1080, "h": 200 },
+  "qr": { "x": 1000, "y": 3140, "size": 180 },
+  "duplicateOnSheet": false
+}

@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Ctrl + Snap</title>
+  <link rel="stylesheet" href="/shared/styles.css">
+  <link rel="stylesheet" href="guest.css">
+</head>
+<body>
+  <div id="app" class="screen attract">
+    <!-- ATTRACT SCREEN -->
+    <div id="attract" class="screen-content">
+      <div class="logo-wrap">
+        <svg class="logo" viewBox="0 0 120 120" aria-hidden="true">
+          <circle cx="60" cy="60" r="56" fill="var(--ink)" />
+          <text x="60" y="74" font-family="var(--font-display)" font-size="48" font-weight="700" fill="var(--paper)" text-anchor="middle">Ctrl</text>
+          <text x="60" y="108" font-family="var(--font-display)" font-size="28" font-weight="700" fill="var(--pop-pink)" text-anchor="middle">+ Snap</text>
+        </svg>
+      </div>
+      <h1 class="welcome" id="welcomeText">Welcome to Ctrl + Snap</h1>
+      <p class="tagline">Tap the button below to start</p>
+      <button class="btn btn-huge btn-primary" id="attractStart" disabled>
+        <span>Start Session</span>
+      </button>
+      <div class="status-bar">
+        <span class="status-item"><span class="dot" id="camDot"></span> Camera</span>
+        <span class="status-item"><span class="dot" id="printerDot"></span> Printer</span>
+      </div>
+    </div>
+
+    <!-- LAYOUT PICKER -->
+    <div id="layoutPicker" class="screen-content hidden">
+      <header class="screen-header">
+        <h2>Choose Your Layout</h2>
+      </header>
+      <div class="layout-grid" id="layoutGrid"></div>
+    </div>
+
+    <!-- GET READY / LIVE VIEW -->
+    <div id="getReady" class="screen-content hidden">
+      <header class="screen-header">
+        <div class="shot-counter" id="shotCounter">Shot 1 of 4</div>
+      </header>
+      <main class="live-view-wrap">
+        <div class="live-view-mirror">
+          <img id="liveView" src="" alt="Live preview" />
+          <div class="live-view-overlay" id="countdownOverlay" hidden>
+            <div class="countdown-number" id="countdownNumber">3</div>
+          </div>
+          <div class="flash-overlay" id="flashOverlay" hidden></div>
+        </div>
+        <div class="tip" id="tipText">Everyone in the frame!</div>
+      </main>
+      <footer class="screen-footer">
+        <button class="btn btn-huge btn-primary" id="snapBtn" disabled>
+          <span class="btn-label">Snap</span>
+          <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10" />
+            <circle cx="12" cy="12" r="4" />
+          </svg>
+        </button>
+        <button class="btn btn-secondary" id="cancelBtn" hidden>Cancel</button>
+      </footer>
+    </div>
+
+    <!-- COUNTDOWN -->
+    <div id="countdown" class="screen-content hidden">
+      <div class="countdown-full">
+        <div class="countdown-number" id="countdownFullNumber">3</div>
+        <button class="btn btn-ghost btn-cancel" id="countdownCancel">Cancel</button>
+      </div>
+    </div>
+
+    <!-- SHOT REVIEW -->
+    <div id="reviewShot" class="screen-content hidden">
+      <header class="screen-header">
+        <h2>Shot <span id="reviewShotNo">1</span> of <span id="reviewTotalShots">4</span></h2>
+      </header>
+      <main class="review-wrap">
+        <img id="reviewImage" src="" alt="Your photo" />
+        <div class="retakes-left" id="retakesLeft" hidden>Retakes left: <span id="retakesCount">2</span></div>
+      </main>
+      <footer class="screen-footer">
+        <button class="btn btn-huge btn-primary" id="keepBtn">
+          <span>Keep</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <polyline points="20 6 9 17 4 12" />
+          </svg>
+        </button>
+        <button class="btn btn-huge btn-secondary" id="retakeBtn">
+          <span>Retake</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+            <path d="M3 3v5h5" />
+          </svg>
+        </button>
+      </footer>
+    </div>
+
+    <!-- STRIP REVIEW -->
+    <div id="reviewStrip" class="screen-content hidden">
+      <header class="screen-header">
+        <h2>Your Strip is Ready!</h2>
+      </header>
+      <main class="review-wrap">
+        <img id="stripImage" src="" alt="Your photo strip" />
+      </main>
+      <footer class="screen-footer">
+        <div class="copies-control" id="copiesControl" hidden>
+          <label>Extra copies (₱30 each):</label>
+          <div class="stepper">
+            <button class="stepper-btn" id="copiesDec" aria-label="Decrease">−</button>
+            <span class="stepper-value" id="copiesValue">0</span>
+            <button class="stepper-btn" id="copiesInc" aria-label="Increase">+</button>
+          </div>
+        </div>
+        <button class="btn btn-huge btn-primary" id="printBtn">
+          <span>Print</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <polyline points="6 9 6 2 18 2 18 9" />
+            <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+            <rect x="6" y="14" width="12" height="8" />
+          </svg>
+        </button>
+      </footer>
+    </div>
+
+    <!-- PRINTING -->
+    <div id="printing" class="screen-content hidden">
+      <div class="printing-wrap">
+        <div class="spinner" aria-hidden="true"></div>
+        <h2>Printing your photos…</h2>
+        <p class="print-wait">This takes about 1 minute.</p>
+        <div class="qr-wrap" id="qrWrap"></div>
+        <p class="qr-hint">Scan to get your digital copies</p>
+      </div>
+    </div>
+
+    <!-- THANK YOU -->
+    <div id="thankYou" class="screen-content hidden">
+      <div class="thank-you-wrap">
+        <svg class="confetti" viewBox="0 0 200 200" aria-hidden="true"></svg>
+        <h1>Thank You!</h1>
+        <p>Your photos are printing.</p>
+        <a href="#" class="btn btn-outline" id="bookingLink">Book Ctrl + Snap for your event</a>
+      </div>
+    </div>
+
+    <!-- PAUSED -->
+    <div id="paused" class="screen-content hidden">
+      <div class="paused-wrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+          <circle cx="12" cy="12" r="10" />
+          <line x1="12" y1="8" x2="12" y2="16" />
+          <line x1="8" y1="12" x2="16" y2="12" />
+        </svg>
+        <h1>Back in a Moment</h1>
+        <p>The booth is paused. Please wait for the attendant.</p>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="guest.js"></script>
+</body>
+</html>

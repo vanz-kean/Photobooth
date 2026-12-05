@@ -11,15 +11,18 @@
     "db:init": "node scripts/init-db.js"
   },
   "dependencies": {
-    "better-sqlite3": "^9.4.3",
+    "better-sqlite3": "^13.2.0",
+    "canvas": "^3.2.3",
+    "exceljs": "^4.4.0",
     "express": "^4.19.2",
-    "ws": "^8.17.0",
-    "sharp": "^0.33.3",
-    "qrcode": "^1.5.3",
+    "node-fetch": "^3.3.2",
     "pdf-to-printer": "^5.6.0",
+    "qrcode": "^1.5.3",
+    "sharp": "^0.33.3",
     "uuid": "^9.0.1",
-    "exceljs": "^4.4.0"
+    "ws": "^8.17.0"
   },
-  "devDependencies": {},
-  "engines": { "node": ">=20" }
+  "engines": {
+    "node": ">=20"
+  }
 }

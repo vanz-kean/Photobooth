@@ -1,0 +1,16 @@
+{
+  "id": "card-3-1",
+  "name": "3 Photos + Card",
+  "description": "Three photos plus a customizable letter card slot",
+  "sheet": { "widthIn": 4, "heightIn": 6, "dpi": 300 },
+  "shots": 4,
+  "slots": [
+    { "x": 60, "y": 60, "w": 1080, "h": 720 },
+    { "x": 60, "y": 840, "w": 1080, "h": 720 },
+    { "x": 60, "y": 1620, "w": 1080, "h": 720 },
+    { "x": 60, "y": 2400, "w": 1080, "h": 720, "type": "card" }
+  ],
+  "footer": { "x": 60, "y": 3180, "w": 1080, "h": 200 },
+  "qr": { "x": 1000, "y": 3200, "size": 180 },
+  "duplicateOnSheet": false
+}

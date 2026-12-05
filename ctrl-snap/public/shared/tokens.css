@@ -1,0 +1,155 @@
+/**
+ * Design Tokens — Ctrl + Snap "Modern Y2K / NewJeans Vibes"
+ * Single source of truth for colors, spacing, typography, motion.
+ * Import this in all CSS files: @import url('/shared/tokens.css');
+ */
+
+:root {
+  /* ===== COLOR PALETTE ===== */
+  /* Modern Y2K / NewJeans: bright, optimistic, slightly retro-futuristic */
+
+  /* Core Brand Colors */
+  --pop-pink:   #ff3d8b;  /* Hot pink - primary accent */
+  --pop-yellow: #ffd23f;  /* Sunshine yellow - energy */
+  --pop-blue:   #2b6bff;  /* Electric blue - tech/trust */
+  --pop-mint:   #3ddbb0;  /* Fresh mint - success/ready */
+
+  /* Neutrals */
+  --ink:        #1b1530;  /* Deep navy-black (not pure black) */
+  --ink-80:     rgba(27, 21, 48, 0.8);
+  --ink-60:     rgba(27, 21, 48, 0.6);
+  --ink-50:     rgba(27, 21, 48, 0.5);
+  --ink-40:     rgba(27, 21, 48, 0.4);
+  --ink-20:     rgba(27, 21, 48, 0.2);
+  --ink-10:     rgba(27, 21, 48, 0.1);
+  --ink-05:     rgba(27, 21, 48, 0.05);
+
+  --paper:      #fff8ec;  /* Warm off-white */
+  --paper-90:   rgba(255, 248, 236, 0.9);
+
+  /* Color variants for backgrounds */
+  --pop-pink-15:  rgba(255, 61, 139, 0.15);
+  --pop-pink-30:  rgba(255, 61, 139, 0.3);
+  --pop-blue-15:  rgba(43, 107, 255, 0.15);
+  --pop-blue-30:  rgba(43, 107, 255, 0.3);
+  --pop-yellow-15: rgba(255, 210, 63, 0.15);
+  --pop-yellow-30: rgba(255, 210, 63, 0.3);
+  --pop-mint-15:  rgba(61, 219, 176, 0.15);
+  --pop-mint-30:  rgba(61, 219, 176, 0.3);
+
+  /* Gradient backgrounds */
+  --bg-gradient: linear-gradient(135deg, #fff8ec 0%, #ffeef8 50%, #f0f4ff 100%);
+  --bg-gradient-alt: linear-gradient(135deg, #f0f4ff 0%, #fff8ec 50%, #ffeef8 100%);
+
+  /* ===== TYPOGRAPHY ===== */
+  /* Fonts loaded via @font-face in styles.css */
+
+  --font-display: 'PP Neue Machina', 'Space Grotesk', 'Inter', system-ui, sans-serif;
+  --font-body:    'Inter', 'Space Grotesk', system-ui, sans-serif;
+  --font-mono:    'JetBrains Mono', 'Fira Code', monospace;
+
+  /* Type scale */
+  --text-xs:    0.75rem;   /* 12px */
+  --text-sm:    0.875rem;  /* 14px */
+  --text-base:  1rem;      /* 16px */
+  --text-lg:    1.125rem;  /* 18px */
+  --text-xl:    1.25rem;   /* 20px */
+  --text-2xl:   1.5rem;    /* 24px */
+  --text-3xl:   1.875rem;  /* 30px */
+  --text-4xl:   2.25rem;   /* 36px */
+  --text-5xl:   3rem;      /* 48px */
+  --text-6xl:   3.75rem;   /* 60px */
+
+  /* ===== SPACING ===== */
+  --space-1:  0.25rem;  /* 4px */
+  --space-2:  0.5rem;   /* 8px */
+  --space-3:  0.75rem;  /* 12px */
+  --space-4:  1rem;     /* 16px */
+  --space-5:  1.25rem;  /* 20px */
+  --space-6:  1.5rem;   /* 24px */
+  --space-8:  2rem;     /* 32px */
+  --space-10: 2.5rem;   /* 40px */
+  --space-12: 3rem;     /* 48px */
+  --space-16: 4rem;     /* 64px */
+
+  /* ===== BORDER RADIUS ===== */
+  --radius-sm:   8px;
+  --radius-md:   12px;
+  --radius-lg:   16px;
+  --radius-xl:   24px;
+  --radius-2xl:  32px;
+  --radius-full: 9999px;
+
+  /* ===== SHADOWS ===== */
+  --shadow-sm:   0 2px 0 var(--ink);
+  --shadow-md:   0 4px 0 var(--ink);
+  --shadow-lg:   0 6px 0 var(--ink);
+  --shadow-xl:   0 8px 0 var(--ink);
+  --shadow-2xl:  0 12px 0 var(--ink);
+  --shadow-inner: inset 0 2px 0 var(--ink);
+
+  /* ===== TRANSITIONS ===== */
+  --ease-out-back: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out:   cubic-bezier(0.4, 0, 0.2, 1);
+
+  --transition-fast:    100ms var(--ease-out-back);
+  --transition-normal:  200ms var(--ease-out-back);
+  --transition-slow:    300ms var(--ease-out-expo);
+
+  /* ===== Z-INDEX ===== */
+  --z-base:     0;
+  --z-dropdown: 100;
+  --z-sticky:   200;
+  --z-modal:    300;
+  --z-popover:  400;
+  --z-toast:    500;
+  --z-tooltip:  600;
+
+  /* ===== BREAKPOINTS (for reference) ===== */
+  --bp-sm:  640px;
+  --bp-md:  768px;
+  --bp-lg:  1024px;
+  --bp-xl:  1280px;
+  --bp-2xl: 1536px;
+}
+
+/* ===== DARK MODE SUPPORT ===== */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ink:        #f5f0e8;
+    --ink-80:     rgba(245, 240, 232, 0.8);
+    --ink-60:     rgba(245, 240, 232, 0.6);
+    --ink-50:     rgba(245, 240, 232, 0.5);
+    --ink-40:     rgba(245, 240, 232, 0.4);
+    --ink-20:     rgba(245, 240, 232, 0.2);
+    --ink-10:     rgba(245, 240, 232, 0.1);
+    --ink-05:     rgba(245, 240, 232, 0.05);
+
+    --paper:      #1b1530;
+    --paper-90:   rgba(27, 21, 48, 0.9);
+
+    --bg-gradient: linear-gradient(135deg, #1b1530 0%, #2d1b3d 50%, #1a2a4a 100%);
+  }
+}
+
+/* ===== REDUCED MOTION ===== */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --transition-fast:    0.01ms;
+    --transition-normal:  0.01ms;
+    --transition-slow:    0.01ms;
+  }
+}
+
+/* ===== HIGH CONTRAST MODE ===== */
+@media (prefers-contrast: high) {
+  :root {
+    --ink:        #000;
+    --paper:      #fff;
+    --pop-pink:   #f00;
+    --pop-blue:   #00f;
+    --pop-yellow: #ff0;
+    --pop-mint:   #0f0;
+  }
+}
