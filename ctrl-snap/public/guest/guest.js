@@ -16,6 +16,8 @@ let testModeActive = false;
 let testStream = null;
 let testCountdownTimer = null;
 let testCountdownPaused = false;
+let testTransitionPending = false;
+let testTransitionPaused = false;
 let selectedTestLayout = null;
 let testShots = [];
 
@@ -93,6 +95,10 @@ const elements = {
   testCountdownOverlay: document.getElementById('testCountdownOverlay'),
   testCountdownNumber: document.getElementById('testCountdownNumber'),
   testFlashOverlay: document.getElementById('testFlashOverlay'),
+  testCapturedImage: document.getElementById('testCapturedImage'),
+  testCaptureTransition: document.getElementById('testCaptureTransition'),
+  testCaptureTransitionMessage: document.getElementById('testCaptureTransitionMessage'),
+  testCaptureNextMessage: document.getElementById('testCaptureNextMessage'),
   testResultImage: document.getElementById('testResultImage'),
   testExitBtn: document.getElementById('testExitBtn'),
   testCancelBtn: document.getElementById('testCancelBtn'),
@@ -594,6 +600,9 @@ elements.testSessionBtn.addEventListener('click', async () => {
 elements.testExitBtn.addEventListener('click', endTestSession);
 elements.testCancelBtn.addEventListener('click', () => {
   stopTestCountdown();
+  stopTestTransition();
+  testCountdownPaused = false;
+  testTransitionPaused = false;
   testShots = [];
   showScreen('testLayoutPicker');
 });
@@ -618,6 +627,17 @@ elements.testGalleryClearBtn.addEventListener('click', () => {
   if (confirm('Clear all test photos? This cannot be undone.')) {
     clearTestGallery();
     renderTestGallery();
+  }
+});
+
+elements.testCapturedImage.addEventListener('animationend', event => {
+  if (event.animationName !== 'testCaptureStill' || !testTransitionPending) return;
+  testTransitionPending = false;
+  stopTestTransition();
+  if (document.hidden) {
+    testTransitionPaused = true;
+  } else if (testModeActive && currentScreen === 'testCapture') {
+    startTestCountdown();
   }
 });
 
@@ -648,6 +668,9 @@ async function startTestCapture() {
   if (!selectedTestLayout) return;
   await startTestCamera();
   stopTestCountdown();
+  stopTestTransition();
+  testCountdownPaused = false;
+  testTransitionPaused = false;
   testShots = [];
   elements.testCaptureCounter.textContent = `Photo 1 of ${getPhotoCount(selectedTestLayout)}`;
   showScreen('testCapture');
@@ -660,6 +683,7 @@ function getPhotoCount(layout) {
 }
 
 function startTestCountdown() {
+  stopTestTransition();
   let remaining = 5;
   elements.testCountdownNumber.textContent = remaining;
   elements.testCountdownOverlay.hidden = false;
@@ -684,6 +708,31 @@ function stopTestCountdown() {
   elements.testCountdownOverlay.hidden = true;
 }
 
+function showTestCaptureTransition(shotNumber, totalShots) {
+  elements.testCapturedImage.src = testShots[testShots.length - 1];
+  elements.testCaptureTransitionMessage.textContent = `Photo ${shotNumber} captured`;
+  elements.testCaptureNextMessage.textContent = `Next: Photo ${shotNumber + 1} of ${totalShots}`;
+  elements.testCaptureHeading.textContent = `Photo ${shotNumber} captured`;
+  elements.testCaptureCounter.textContent = `${shotNumber} of ${totalShots} photos captured`;
+  elements.testCapturedImage.hidden = false;
+  elements.testCaptureTransition.hidden = false;
+  elements.testCaptureTransition.classList.remove('capture-feedback-transition');
+  elements.testCapturedImage.classList.remove('test-capture-still-transition');
+  void elements.testCapturedImage.offsetWidth;
+  testTransitionPending = true;
+  elements.testCaptureTransition.classList.add('capture-feedback-transition');
+  elements.testCapturedImage.classList.add('test-capture-still-transition');
+}
+
+function stopTestTransition() {
+  testTransitionPending = false;
+  elements.testCapturedImage.classList.remove('test-capture-still-transition');
+  elements.testCapturedImage.hidden = true;
+  elements.testCapturedImage.removeAttribute('src');
+  elements.testCaptureTransition.classList.remove('capture-feedback-transition');
+  elements.testCaptureTransition.hidden = true;
+}
+
 async function captureTestPhoto() {
   const video = elements.testVideo;
   if (video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA || !video.videoWidth || !video.videoHeight) {
@@ -699,11 +748,11 @@ async function captureTestPhoto() {
 
   const requiredShots = getPhotoCount(selectedTestLayout);
   if (testShots.length < requiredShots) {
-    elements.testCaptureCounter.textContent = `Photo ${testShots.length} of ${requiredShots} captured`;
-    startTestCountdown();
+    showTestCaptureTransition(testShots.length, requiredShots);
     return;
   }
 
+  stopTestTransition();
   elements.testCaptureCounter.textContent = `${requiredShots} photos captured`;
   const designDataUrl = await createTestDesign(selectedTestLayout, testShots);
   elements.testResultImage.src = designDataUrl;
@@ -802,8 +851,11 @@ function drawDesignCard(context, slot, palette) {
 
 function endTestSession() {
   stopTestCountdown();
+  stopTestTransition();
   stopTestCamera();
   testModeActive = false;
+  testCountdownPaused = false;
+  testTransitionPaused = false;
   selectedTestLayout = null;
   testShots = [];
   showScreen('attract');
@@ -964,7 +1016,9 @@ document.addEventListener('visibilitychange', () => {
     stopLiveView();
     if (testModeActive) {
       testCountdownPaused = Boolean(testCountdownTimer);
+      testTransitionPaused = testTransitionPaused || testTransitionPending;
       stopTestCountdown();
+      stopTestTransition();
       stopTestCamera();
     }
   } else if (currentScreen === 'getReady') {
@@ -972,7 +1026,11 @@ document.addEventListener('visibilitychange', () => {
   } else if (testModeActive && ['testLayoutPicker', 'testCapture'].includes(currentScreen)) {
     startTestCamera()
       .then(() => {
-        if (testCountdownPaused) {
+        const totalShots = selectedTestLayout ? getPhotoCount(selectedTestLayout) : 0;
+        if (testTransitionPaused && totalShots > testShots.length) {
+          testTransitionPaused = false;
+          showTestCaptureTransition(testShots.length, totalShots);
+        } else if (testCountdownPaused) {
           testCountdownPaused = false;
           startTestCountdown();
         }

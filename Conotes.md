@@ -52,6 +52,9 @@ Files changed for the Test Booth:
 - Rechecked all nine template previews and confirmed each content area has balanced 60px margins. Browser captures now render **Big Group Shot** at 1800 × 1200 and **Portrait Pair** at 1200 × 1800.
 - All layout JSON files parsed successfully.
 - An attempt to start another local server found port `3000` already in use; the existing server was used for browser testing.
+- Added a Test Booth inter-shot pause: each captured still and a “Photo captured / Next” cue play through a subtle 900ms transition before the next five-second countdown. Leaving the session or hiding the tab cancels or safely resumes the transition.
+- Browser-tested a two-photo Portrait Pair: the captured still and cue appeared while the countdown was hidden, the next countdown started after the transition, and the final 1200 × 1800 design rendered.
+- `node --check ctrl-snap/public/guest/guest.js` and `git diff --check` passed after the transition changes.
 
 ## Current repository state
 
@@ -74,6 +77,9 @@ Files changed for the Test Booth:
 - **2026-12-05 15:50:49 +08:00** — Added timestamps to the activity history and specified the timestamp format for future entries.
 - **2026-12-05 16:13:53 +08:00** — Expanded the Test Booth to nine layouts, redesigned the responsive picker, preserved and checked the local gallery flow, and recorded the verification results.
 - **2026-12-05 16:24:37 +08:00** — Fixed asymmetric template bounds and sheet geometry; verified balanced previews and correctly sized final captures.
+- **2026-12-05 16:42:01 +08:00** — Added an animated captured-photo break between Test Booth shots, paused the countdown during the transition, handled cancel/tab visibility, and verified a two-photo capture through the final design.
+- **2026-12-06 21:22:28 +08:00** — Removed 13 accidentally flattened empty folders from the repository root and replaced the placeholder root README with a map to the app and its requirements/specification. Verified the actual app files remain organized under `ctrl-snap/`.
+- **2026-12-06 22:36:08 +08:00** — Added Sharp-based session photo composition with layout crops, event branding, PNG overlays, QR codes, print/web outputs, and persistent shot records; connected composition to guest review and documented the current gallery URL configuration. Verified all nine layouts and six focused tests; JavaScript syntax and `git diff --check` passed.
 
 ## Usage
 

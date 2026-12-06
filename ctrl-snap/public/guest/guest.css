@@ -560,6 +560,12 @@ h2 { font-size: clamp(28px, 4.5vw, 48px); }
   z-index: 10;
 }
 
+.live-view-overlay[hidden],
+.flash-overlay[hidden],
+.capture-feedback[hidden] {
+  display: none;
+}
+
 .countdown-number {
   font-family: var(--font-display);
   font-size: clamp(120px, 20vw, 200px);
@@ -916,6 +922,97 @@ h2 { font-size: clamp(28px, 4.5vw, 48px); }
   height: 100%;
   object-fit: cover;
   transform: scaleX(-1);
+}
+
+#testCapturedImage {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  object-fit: cover;
+  transform: scaleX(-1);
+  opacity: 0;
+}
+
+#testCapturedImage.test-capture-still-transition {
+  animation: testCaptureStill 900ms ease-in-out forwards;
+}
+
+@keyframes testCaptureStill {
+  0% {
+    opacity: 0;
+    transform: scaleX(-1) scale(1.025);
+  }
+  18%, 76% {
+    opacity: 1;
+    transform: scaleX(-1) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scaleX(-1) scale(0.99);
+  }
+}
+
+.capture-feedback {
+  position: absolute;
+  left: 50%;
+  bottom: clamp(14px, 3vw, 24px);
+  z-index: 12;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100% - 24px);
+  padding: 10px 16px;
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid var(--ink-20);
+  border-radius: 999px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.capture-feedback-transition {
+  animation: captureFeedbackIn 900ms ease-in-out forwards;
+}
+
+.capture-feedback-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 28px;
+  width: 28px;
+  height: 28px;
+  color: var(--paper);
+  background: var(--pop-mint);
+  border-radius: 50%;
+  font-weight: 700;
+}
+
+.capture-feedback strong,
+.capture-feedback small {
+  display: block;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.capture-feedback strong {
+  font-size: 14px;
+}
+
+.capture-feedback small {
+  margin-top: 2px;
+  color: var(--ink-60);
+  font-size: 12px;
+}
+
+@keyframes captureFeedbackIn {
+  0%, 100% {
+    opacity: 0;
+    transform: translate(-50%, 8px);
+  }
+  18%, 76% {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
 }
 
 #testReview {

@@ -1,11 +1,11 @@
 # Ctrl + Snap Booth App
 
-Photobooth software for **Ctrl + Snap** — replaces LumaBooth, runs on Windows laptop with Canon DSLR + Brother printer, guest view on iPad.
+Photobooth software for **Ctrl + Snap** — replaces LumaBooth and runs on a Windows laptop with a Canon DSLR and Brother printer. The laptop display is the default guest screen; a tablet can connect as an optional second screen.
 
 ## Architecture
 
 ```
-iPad (Guest View)          Laptop (Server + Operator View)
+Guest Browser              Laptop (Guest, Server + Operator Views)
      │                            │
      │  HTTP + WebSocket          │  Canon DSLR (USB)
      └──────────────┬─────────────┘       │
@@ -29,7 +29,7 @@ iPad (Guest View)          Laptop (Server + Operator View)
 - **Windows 10/11** (for camera/printer drivers)
 - **Canon EOS 1300D/1500D** with ACK-E10 power adapter
 - **Brother DCP-T420W/T520W** printer
-- **iPad** (9th/10th gen) for guest screen
+- Optional tablet for a second guest screen
 
 ### Installation
 
@@ -67,7 +67,7 @@ Open in browser:
 
 Double-click `start-booth.bat` — starts server + opens Chrome in kiosk mode on guest view.
 
-**iPad connection**: Connect iPad to laptop's Wi-Fi hotspot, open `http://<laptop-ip>:3000/guest`
+**Optional tablet connection**: Connect the tablet to the laptop's Wi-Fi hotspot and open `http://<laptop-ip>:3000/guest`
 
 ## Project Structure
 
@@ -83,11 +83,12 @@ ctrl-snap/
 │   │   └── session.js        # Session state machine
 │   ├── db/
 │   │   └── schema.js         # SQLite schema + queries
-│   ├── compose/              # (TODO) Layout composition
+│   ├── compose/              # Sharp-based photo strip composition
+│   │   └── composer.js
 │   ├── print/                # (TODO) Print queue
 │   └── upload/               # (TODO) Upload queue
 ├── public/
-│   ├── guest/                # Guest view (iPad)
+│   ├── guest/                # Guest view
 │   │   ├── index.html
 │   │   ├── guest.css
 │   │   └── guest.js
@@ -101,12 +102,8 @@ ctrl-snap/
 │       ├── qr.js             # QR code generator
 │       ├── fonts/            # Font files (add yours)
 │       └── sounds/           # tap.mp3, shutter.mp3, countdown.mp3
-├── layouts/                  # Layout definitions (JSON)
-│   ├── strip-4.json
-│   ├── strip-3.json
-│   ├── single.json
-│   ├── grid-4.json
-│   └── card-3-1.json
+├── layouts/                  # Nine layout definitions (JSON)
+│   └── *.json
 ├── data/                     # Runtime data (gitignored)
 ├── scripts/
 │   ├── test-camera.js
@@ -138,12 +135,14 @@ ctrl-snap/
 | WebSocket live updates | ✅ Done |
 | Guest view (Y2K theme) | ✅ Done |
 | Operator panel | ✅ Done |
-| Layout system (JSON) | ✅ 5 layouts |
+| Layout system (JSON) | ✅ 9 layouts |
 | QR code generation | ✅ Client + server |
 | Print queue | 🟡 Stub |
-| Composition (sharp) | 🟡 TODO |
+| Composition (sharp) | ✅ Layout slots, event branding, overlays, QR, and web copy |
 | Upload queue | 🟡 TODO |
 | Sales tracking + CSV | 🟡 Partial |
+
+When the final photo is kept, the server composes `data/events/<event-id>/sessions/<session-id>/strip.jpg` at the layout DPI and also saves a smaller `strip-web.jpg`. Event PNG overlays must match the generated layout dimensions. Set `GALLERY_BASE_URL` to the URL guests should open from the strip QR; development defaults to `http://localhost:3000`. The hosted gallery and upload worker are separate, unfinished milestones.
 
 ## Design System
 
@@ -174,6 +173,7 @@ npm start            # Start server (production)
 npm run db:init      # Initialize SQLite database
 npm run camera:test  # Test camera (mock driver)
 npm run camera:test digicam  # Test digiCamControl driver
+node --test tests    # Run composition and session tests
 ```
 
 ## Next Milestones

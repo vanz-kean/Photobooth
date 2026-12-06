@@ -184,6 +184,14 @@
       <main class="live-view-wrap">
         <div class="live-view-mirror">
           <video id="testVideo" autoplay playsinline muted></video>
+          <img id="testCapturedImage" class="test-captured-image" alt="" hidden />
+          <div class="capture-feedback" id="testCaptureTransition" role="status" aria-live="polite" hidden>
+            <span class="capture-feedback-icon" aria-hidden="true">✓</span>
+            <span>
+              <strong id="testCaptureTransitionMessage"></strong>
+              <small id="testCaptureNextMessage"></small>
+            </span>
+          </div>
           <div class="live-view-overlay" id="testCountdownOverlay" hidden>
             <div class="countdown-number" id="testCountdownNumber">5</div>
           </div>

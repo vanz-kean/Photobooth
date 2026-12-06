@@ -370,7 +370,7 @@ export class BoothDB {
   }
 
   getShots(sessionId) {
-    return this.db.prepare('SELECT * FROM shots WHERE session_id = ? ORDER BY shot_no').all(sessionId);
+    return this.db.prepare('SELECT * FROM shots WHERE session_id = ? ORDER BY shot_no, taken_at, rowid').all(sessionId);
   }
 
   // ---- Payments ----

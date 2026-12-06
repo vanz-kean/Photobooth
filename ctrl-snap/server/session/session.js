@@ -1,3 +1,5 @@
+import { join } from 'path';
+
 /**
  * Session Engine — state machine for photobooth sessions.
  * Server owns all state; guest view only displays and sends taps.
@@ -160,9 +162,10 @@ export class Session {
  * Session Manager — handles state transitions and persistence.
  */
 export class SessionManager {
-  constructor(db, eventSettings = {}) {
+  constructor(db, { composeSession = null, layoutShotCounts = {} } = {}) {
     this.db = db;
-    this.eventSettings = eventSettings;
+    this.composeSession = composeSession;
+    this.layoutShotCounts = layoutShotCounts;
     this.currentSession = null;
     this._idleTimeout = null;
     this._countdownTimer = null;
@@ -203,7 +206,7 @@ export class SessionManager {
     });
 
     // Apply event settings
-    session.shotsNeeded = this._getShotsForLayout(layoutId, event);
+    session.shotsNeeded = this._getShotsForLayout(layoutId);
     session.retakeLimit = event.retake_limit ?? 2;
     session.printCopies = 1;
 
@@ -221,7 +224,7 @@ export class SessionManager {
   async pickLayout(layoutId) {
     this._assertState(SessionState.READY);
     this.currentSession.layoutId = layoutId;
-    this.currentSession.shotsNeeded = this._getShotsForLayout(layoutId, await this.db.getEvent(this.currentSession.eventId));
+    this.currentSession.shotsNeeded = this._getShotsForLayout(layoutId);
     await this._persistSession(this.currentSession);
     this._transitionTo(SessionState.WAIT_SNAP);
     this._resetIdleTimer();
@@ -255,19 +258,23 @@ export class SessionManager {
     this._transitionTo(SessionState.CAPTURE);
 
     const shotNo = this.currentSession.currentShot;
-    const filePath = `${shotsDir}/shot-${shotNo}.jpg`;
+    const filePath = join(shotsDir, `shot-${shotNo}.jpg`);
 
     // Capture (saves original to disk first — NFR-REL-01)
     await camera.capture(filePath);
 
     // Add to session
-    this.currentSession.shots.push({
+    const shot = {
+      id: crypto.randomUUID(),
+      sessionId: this.currentSession.id,
       shotNo,
       filePath,
       kept: false, // Will be set on keep/retake
       takenAt: new Date().toISOString()
-    });
+    };
+    this.currentSession.shots.push(shot);
 
+    await this.db.saveShot(shot);
     await this._persistSession(this.currentSession);
     this._transitionTo(SessionState.REVIEW_SHOT);
     this._resetIdleTimer();
@@ -280,13 +287,26 @@ export class SessionManager {
     this._assertState(SessionState.REVIEW_SHOT);
 
     const shot = this.currentSession.shots[this.currentSession.shots.length - 1];
+    if (!shot) throw new Error('No captured photo is available to keep');
     shot.kept = true;
     this.currentSession.currentShot++;
 
+    const isComplete = this.currentSession.isComplete;
+    if (isComplete) {
+      try {
+        if (!this.composeSession) throw new Error('Photo composition is not configured');
+        this.currentSession.stripPath = await this.composeSession(this.currentSession);
+      } catch (error) {
+        shot.kept = false;
+        this.currentSession.currentShot--;
+        throw error;
+      }
+    }
+
+    await this.db.saveShot(shot);
     await this._persistSession(this.currentSession);
 
-    if (this.currentSession.isComplete) {
-      // All shots done → compose strip and go to review
+    if (isComplete) {
       this._transitionTo(SessionState.REVIEW_STRIP);
     } else {
       // More shots needed
@@ -306,9 +326,11 @@ export class SessionManager {
     }
 
     const shot = this.currentSession.shots[this.currentSession.shots.length - 1];
+    if (!shot) throw new Error('No captured photo is available to retake');
     shot.kept = false; // Mark as discarded
     this.currentSession.retakesUsed++;
 
+    await this.db.saveShot(shot);
     await this._persistSession(this.currentSession);
     this._transitionTo(SessionState.WAIT_SNAP); // Same shot number
     this._resetIdleTimer();
@@ -392,7 +414,20 @@ export class SessionManager {
     const session = await this.db.getSession(sessionId);
     if (!session) throw new Error('Session not found');
 
-    this.currentSession = new Session(session);
+    const event = await this.db.getEvent(session.eventId);
+    this.currentSession = new Session({
+      ...session,
+      shots: this.db.getShots(sessionId).map(shot => ({
+        id: shot.id,
+        sessionId: shot.session_id,
+        shotNo: shot.shot_no,
+        filePath: shot.file_path,
+        kept: Boolean(shot.kept),
+        takenAt: shot.taken_at
+      }))
+    });
+    this.currentSession.shotsNeeded = this._getShotsForLayout(session.layoutId);
+    this.currentSession.retakeLimit = event?.retake_limit ?? 2;
 
     if (this.currentSession.state === SessionState.ABANDONED) {
       // Offer finish or discard
@@ -407,7 +442,14 @@ export class SessionManager {
    */
   async finishAbandoned() {
     this._assertState(SessionState.ABANDONED);
-    // Compose strip from kept shots
+    if (!this.currentSession.shots.some(shot => shot.kept)) {
+      throw new Error('The interrupted session has no kept photos to finish');
+    }
+    if (!this.currentSession.stripPath) {
+      if (!this.composeSession) throw new Error('Photo composition is not configured');
+      this.currentSession.stripPath = await this.composeSession(this.currentSession);
+      await this._persistSession(this.currentSession);
+    }
     this._transitionTo(SessionState.REVIEW_STRIP);
   }
 
@@ -443,16 +485,12 @@ export class SessionManager {
     await this.db.saveSession(session);
   }
 
-  _getShotsForLayout(layoutId, event) {
-    // Layout definitions determine shot count
-    const layoutShots = {
-      'strip-4': 4,
-      'strip-3': 3,
-      'single': 1,
-      'grid-4': 4,
-      'card-3-1': 4 // 3 photos + 1 letter card
-    };
-    return layoutShots[layoutId] || 4;
+  _getShotsForLayout(layoutId) {
+    const shotCount = this.layoutShotCounts[layoutId];
+    if (!Number.isInteger(shotCount) || shotCount < 1) {
+      throw new Error(`Layout "${layoutId}" has no valid photo slots`);
+    }
+    return shotCount;
   }
 
   _startIdleTimer() {

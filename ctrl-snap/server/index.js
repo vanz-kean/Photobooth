@@ -7,11 +7,14 @@ import express from 'express';
 import { WebSocketServer } from 'ws';
 import { createServer } from 'http';
 import { join, resolve } from 'path';
+import { readdir, readFile } from 'fs/promises';
 import { fileURLToPath } from 'url';
+import QRCode from 'qrcode';
 
 import { createDB } from './db/schema.js';
 import { SessionManager, SessionState, SessionAction } from './session/session.js';
 import { createCameraDriver, CameraStatus } from './camera/camera.js';
+import { createComposer, createGalleryUrl } from './compose/composer.js';
 
 const __dirname = fileURLToPath(new URL('.', import.meta.url));
 const PROJECT_ROOT = resolve(__dirname, '..');
@@ -202,7 +205,12 @@ async function handleKeep() {
   const session = sessionManager.getCurrentSession();
   if (!session || session.state !== SessionState.REVIEW_SHOT) return;
 
-  await sessionManager.keep();
+  try {
+    await sessionManager.keep();
+  } catch (error) {
+    broadcast({ type: 'error', message: error.message }, 'guest');
+    return;
+  }
   broadcastState();
 }
 
@@ -467,6 +475,38 @@ app.get('/api/sessions/:id', (req, res) => {
   res.json(session);
 });
 
+app.get('/api/session/:id/shot/:shotNo', (req, res) => {
+  const shotNo = Number(req.params.shotNo);
+  if (!Number.isInteger(shotNo) || shotNo < 1) {
+    return res.status(400).json({ error: 'Invalid shot number' });
+  }
+  const shot = db.getShots(req.params.id).filter(item => item.shot_no === shotNo).at(-1);
+  if (!shot) return res.status(404).json({ error: 'Photo not found' });
+  sendImage(res, shot.file_path);
+});
+
+app.get('/api/session/:id/strip', (req, res) => {
+  const session = db.getSession(req.params.id);
+  if (!session?.stripPath) return res.status(404).json({ error: 'Photo strip not found' });
+  sendImage(res, session.stripPath);
+});
+
+app.get('/api/session/:id/qr', async (req, res) => {
+  const session = db.getSession(req.params.id);
+  if (!session) return res.status(404).json({ error: 'Session not found' });
+  try {
+    const qr = await QRCode.toBuffer(createGalleryUrl(getGalleryBaseUrl(), session.galleryCode), {
+      type: 'png',
+      width: 320,
+      margin: 1,
+      errorCorrectionLevel: 'H'
+    });
+    res.type('png').send(qr);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
 app.post('/api/sessions/:id/resume', async (req, res) => {
   try {
     const result = await sessionManager.resumeInterrupted(req.params.id);
@@ -524,6 +564,31 @@ function getLayoutName(layoutId) {
     'card-3-1': '3 Photos + Card (4)'
   };
   return names[layoutId] || layoutId;
+}
+
+function getGalleryBaseUrl() {
+  return db.getSetting('gallery_base_url') || process.env.GALLERY_BASE_URL || `http://localhost:${PORT}`;
+}
+
+function sendImage(res, filePath) {
+  res.sendFile(resolve(filePath), error => {
+    if (error) {
+      console.error('[Image] Could not serve image:', error.message);
+      if (!res.headersSent) res.status(error.statusCode || 500).json({ error: 'Could not load image' });
+    }
+  });
+}
+
+async function loadLayoutShotCounts() {
+  const files = (await readdir(LAYOUTS_DIR)).filter(file => file.endsWith('.json'));
+  const definitions = await Promise.all(files.map(async file => {
+    const layout = JSON.parse(await readFile(join(LAYOUTS_DIR, file), 'utf8'));
+    if (!layout.id || !Array.isArray(layout.slots)) {
+      throw new Error(`Invalid layout definition in ${file}`);
+    }
+    return [layout.id, layout.slots.filter(slot => slot.type !== 'card').length];
+  }));
+  return Object.fromEntries(definitions);
 }
 
 app.get('/api/sales/:eventId', (req, res) => {
@@ -595,8 +660,16 @@ async function start() {
   db = await createDB(DATA_DIR);
   console.log('[DB] Initialized');
 
+  const composeSession = createComposer({
+    db,
+    layoutsDir: LAYOUTS_DIR,
+    dataDir: DATA_DIR,
+    galleryBaseUrl: getGalleryBaseUrl()
+  });
+  const layoutShotCounts = await loadLayoutShotCounts();
+
   // Initialize session manager
-  sessionManager = new SessionManager(db);
+  sessionManager = new SessionManager(db, { composeSession, layoutShotCounts });
 
   sessionManager.on('stateChange', ({ session, oldState, newState }) => {
     console.log(`[Session] ${oldState} -> ${newState}`);
